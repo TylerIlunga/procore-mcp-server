@@ -1,4 +1,5 @@
 import { getEndpointDetails } from "../../catalog/service.js";
+import { isReadOnly } from "../../api/read-only.js";
 
 export async function handleGetEndpointDetails(args: {
   operation_id: string;
@@ -80,9 +81,9 @@ export async function handleGetEndpointDetails(args: {
     lines.push("");
   }
 
-  lines.push(
-    "Use procore_call_api to execute this endpoint."
-  );
+  lines.push(isReadOnly() && detail.method !== "GET"
+    ? "This operation is unavailable in read-only mode. Only GET is allowed."
+    : "Use procore_call_api to execute this endpoint.");
 
   return lines.join("\n");
 }

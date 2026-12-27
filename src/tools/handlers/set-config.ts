@@ -1,4 +1,5 @@
 import { setRuntimeConfig, getRuntimeConfig } from "../../api/client.js";
+import { isPositiveId } from "../../api/request-context.js";
 
 export async function handleSetConfig(args: {
   key: string;
@@ -10,14 +11,11 @@ export async function handleSetConfig(args: {
     return `Invalid config key: "${args.key}". Allowed keys: ${allowedKeys.join(", ")}`;
   }
 
-  const numericKeys = ["company_id", "project_id"];
-  const value = numericKeys.includes(args.key)
-    ? parseInt(args.value, 10)
-    : args.value;
-
-  if (numericKeys.includes(args.key) && isNaN(value as number)) {
-    return `"${args.key}" must be a number. Got: "${args.value}"`;
+  if (!isPositiveId(args.value)) {
+    return `"${args.key}" must be a positive integer.`;
   }
+  const numeric = Number(args.value);
+  const value = Number.isSafeInteger(numeric) ? numeric : args.value;
 
   setRuntimeConfig(args.key, value);
 

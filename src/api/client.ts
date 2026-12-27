@@ -1,5 +1,6 @@
 import { getValidAccessToken, getApiBaseUrl } from "../auth/oauth.js";
-import { defaultCompanyId, withContextDefaults } from "./request-context.js";
+import { resolveRequestContext } from "./request-context.js";
+import { assertMethodAllowed } from "./read-only.js";
 import type { ProcoreApiResponse, ApiCallOptions } from "./types.js";
 import { getRequestTimeoutMs, isTimeoutError } from "./request-timeout.js";
 import { isRetryable, notRetriedNotice } from "./retry-policy.js";
@@ -46,7 +47,7 @@ function substitutePath(
   if (!params) return path;
   let result = path;
   for (const [key, value] of Object.entries(params)) {
-    result = result.replace(`{${key}}`, encodeURIComponent(value));
+    result = result.replaceAll(`{${key}}`, encodeURIComponent(value));
   }
   return result;
 }
@@ -71,8 +72,7 @@ function buildQueryString(
   }
   if (page !== undefined) qs.set("page", String(page));
   if (perPage !== undefined) qs.set("per_page", String(perPage));
-  const str = qs.toString();
-  return str ? `?${str}` : "";
+  return qs.toString();
 }
 
 async function waitForRateLimit(): Promise<void> {
@@ -88,16 +88,15 @@ async function waitForRateLimit(): Promise<void> {
 export async function procoreApiCall(
   options: ApiCallOptions
 ): Promise<ProcoreApiResponse> {
-  const { method, pathParams, queryParams, body, page, perPage } = options;
-  let { path, companyId } = options;
-
-  // Substitute path parameters, filling company_id / project_id from the
-  // procore_set_config session defaults when the caller left them out.
-  path = substitutePath(path, withContextDefaults(path, pathParams));
+  const { method, queryParams, body, page, perPage } = options;
+  assertMethodAllowed(method);
+  const { pathParams, companyId } = resolveRequestContext(options);
+  const path = substitutePath(options.path, pathParams);
 
   // Build full URL
   const qs = buildQueryString(queryParams, page, perPage);
-  const url = `${getApiBaseUrl()}${path}${qs}`;
+  const suffix = qs ? (path.includes("?") ? "&" : "?") + qs : "";
+  const url = `${getApiBaseUrl()}${path}${suffix}`;
 
   // Validated on every call (and at startup in src/index.ts): a bad value throws.
   const timeoutMs = getRequestTimeoutMs();
@@ -112,10 +111,7 @@ export async function procoreApiCall(
     "Content-Type": "application/json",
   };
 
-  const effectiveCompanyId = companyId ?? defaultCompanyId();
-  if (effectiveCompanyId) {
-    headers["Procore-Company-Id"] = String(effectiveCompanyId);
-  }
+  if (companyId !== undefined) headers["Procore-Company-Id"] = companyId;
 
   // Which failures may be re-sent is decided by retry-policy.ts: 5xx, timeouts
   // and network errors only for idempotent methods; 429 and 401 for all.

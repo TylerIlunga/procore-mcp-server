@@ -4,8 +4,8 @@
 
 Lets an AI assistant read and write a Procore account (projects, RFIs,
 submittals, budgets, daily logs, documents, and so on) through the Model
-Context Protocol, with no hand-written integration per endpoint. Every
-operation in Procore's public REST API is reachable.
+Context Protocol, with no hand-written integration per endpoint. Operators can
+limit Procore requests to GET with `PROCORE_READ_ONLY=true`.
 
 ## Users
 
@@ -31,7 +31,7 @@ with that user's permissions.
 | Rule | Enforcement |
 |---|---|
 | Most Procore endpoints need `company_id`; project endpoints need `project_id` too | Config fallback (`PROCORE_COMPANY_ID`, `procore_set_config`); Procore returns 4xx otherwise |
-| Writes act on live data with the user's permissions | MCP annotations mark destructive and non-idempotent tools |
+| Writes act on live data with the account's permissions | Read-only mode blocks writes in the HTTP client. In read/write mode MCP annotations describe side effects. |
 | Deprecated endpoints keep working until Procore's removal date | Descriptions carry the deprecation notice from the spec |
 
 ## Glossary

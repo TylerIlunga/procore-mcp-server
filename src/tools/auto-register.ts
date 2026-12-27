@@ -8,20 +8,12 @@ import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { procoreApiCall } from "../api/client.js";
+import { isReadOnly } from "../api/read-only.js";
 import { buildDescription } from "./description-builder.js";
 import { enrichParamDescription } from "./param-descriptions.js";
 import { buildAnnotations, buildTitle } from "./annotation-builder.js";
-import {
-  httpErrorResult,
-  localValidationError,
-  thrownErrorResult,
-  unresolvedPlaceholders,
-} from "./error-hints.js";
-import {
-  CONFIG_BACKED_PARAMS,
-  missingContextHint,
-  withContextDefaults,
-} from "../api/request-context.js";
+import { httpErrorResult, thrownErrorResult } from "./error-hints.js";
+import { CONFIG_BACKED_PARAMS } from "../api/request-context.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MANIFEST_PATH = join(__dirname, "..", "..", "..", "data", "tools-manifest.json");
@@ -71,7 +63,7 @@ function buildZodType(param: ToolParam, moduleName: string): z.ZodTypeAny {
 
   switch (param.type) {
     case "number":
-      zodType = z.number().describe(desc);
+      zodType = (param.name === "company_id" ? z.number().int().positive() : z.number()).describe(desc);
       break;
     case "boolean":
       zodType = z.boolean().describe(desc);
@@ -137,17 +129,10 @@ function createToolHandler(entry: ToolManifestEntry) {
     }
 
     try {
-      const filledPathParams = withContextDefaults(entry.path, pathParams);
-      const missing = unresolvedPlaceholders(entry.path, filledPathParams);
-      if (missing.length > 0) {
-        throw localValidationError(
-          `Missing required path parameter(s): ${missing.join(", ")}.` + missingContextHint(missing)
-        );
-      }
       const response = await procoreApiCall({
         method: entry.method,
         path: entry.path,
-        pathParams: filledPathParams,
+        pathParams,
         queryParams:
           Object.keys(queryParams).length > 0 ? queryParams : undefined,
         body,
@@ -208,7 +193,9 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
   }
 
   let registered = 0;
+  const readOnly = isReadOnly();
   for (const entry of manifest) {
+    if (readOnly && entry.method !== "GET") continue;
     const shape: Record<string, z.ZodType> = {};
 
     // Include all path params (required) + first 30 query/body params

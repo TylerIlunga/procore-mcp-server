@@ -22,6 +22,7 @@ process.env.PROCORE_TOKEN_PATH = TOKEN_PATH; // never the real ~/.procore-mcp/to
 process.env.PROCORE_GRANT_TYPE = "client_credentials"; // token comes from the mocked endpoint
 delete process.env.PROCORE_REQUEST_TIMEOUT_MS;
 delete process.env.PROCORE_COMPANY_ID;
+delete process.env.PROCORE_READ_ONLY;
 
 const TOKEN_URL = "https://login-sandbox.procore.com/oauth/token";
 const PATH = "/rest/v1.0/projects";
@@ -115,17 +116,24 @@ async function main(): Promise<void> {
   assert.match(errorOf(r), /PROCORE_REQUEST_TIMEOUT_MS must be a positive integer/);
   assert.equal(apiCalls.length, 0, "no request with an invalid timeout");
 
-  // ...and stops the server at startup with an ERROR: line on stderr, nothing on stdout.
-  const child = spawnSync(process.execPath, ["--import", "tsx", "src/index.ts"], {
-    cwd: ROOT,
-    encoding: "utf8",
-    // authorization_code + a missing token file: if validation regressed, startup
-    // still exits (on "No Procore auth tokens") without touching the network.
-    env: { ...process.env, PROCORE_REQUEST_TIMEOUT_MS: "-1", PROCORE_GRANT_TYPE: "authorization_code" },
-  });
-  assert.equal(child.status, 1, `startup must exit 1, stderr: ${child.stderr}`);
-  assert.match(child.stderr, /^ERROR: PROCORE_REQUEST_TIMEOUT_MS must be a positive integer.*"-1"/m);
-  assert.equal(child.stdout, "", "nothing on stdout (the MCP protocol channel)");
+  // Invalid settings fail before auth, with no output on the protocol channel.
+  for (const [key, value, expected] of [
+    ["PROCORE_REQUEST_TIMEOUT_MS", "-1", /^ERROR: PROCORE_REQUEST_TIMEOUT_MS must be a positive integer.*"-1"/m],
+    ["PROCORE_READ_ONLY", "maybe", /^ERROR: PROCORE_READ_ONLY must be true or false/m],
+    ["PROCORE_COMPANY_ID", "12oops", /^ERROR: PROCORE_COMPANY_ID must be a positive integer/m],
+  ] as const) {
+    const child = spawnSync(process.execPath, ["--import", "tsx", "src/index.ts"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: {
+        ...process.env, PROCORE_GRANT_TYPE: "authorization_code", PROCORE_REQUEST_TIMEOUT_MS: "1000",
+        PROCORE_READ_ONLY: "true", PROCORE_COMPANY_ID: "11", [key]: value,
+      },
+    });
+    assert.equal(child.status, 1, `startup must exit 1, stderr: ${child.stderr}`);
+    assert.match(child.stderr, expected);
+    assert.equal(child.stdout, "", "nothing on stdout (the MCP protocol channel)");
+  }
   delete process.env.PROCORE_REQUEST_TIMEOUT_MS;
 
   // ---- every request carries a live timeout signal ----

@@ -13,6 +13,8 @@ import {
   type GrantType,
 } from "./auth/oauth.js";
 import { getRequestTimeoutMs } from "./api/request-timeout.js";
+import { isReadOnly } from "./api/read-only.js";
+import { defaultCompanyId } from "./api/request-context.js";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -72,7 +74,10 @@ async function main(): Promise<void> {
   try {
     grant = getGrantType();
     const timeoutMs = getRequestTimeoutMs();
+    const readOnly = isReadOnly();
+    defaultCompanyId();
     console.error(`Procore environment: ${getEnvironment()} (${getApiBaseUrl()})`);
+    console.error(`Procore API access: ${readOnly ? "read-only (GET only)" : "read/write"}`);
     console.error(`Procore request timeout: ${timeoutMs} ms`);
   } catch (err) {
     console.error(`ERROR: ${(err as Error).message}`);
@@ -122,21 +127,13 @@ async function main(): Promise<void> {
   // Register 7 meta/discovery tools
   registerTools(server);
 
-  // Serve the 7 discovery tools by default. Registering one tool per Procore
-  // endpoint instead emits roughly 4.7 MB (~1.2M tokens) of tool definitions,
-  // which exceeds every current model's context window -- so the full surface
-  // is opt-in via PROCORE_TOOL_MODE=all rather than the default. Coverage is
-  // unaffected either way: procore_call_api reaches every endpoint.
+  // Dedicated tools are opt-in. The same HTTP policy applies in both modes.
   let autoCount = 0;
   if ((process.env.PROCORE_TOOL_MODE || "meta").toLowerCase() === "all") {
     autoCount = registerAutoTools(server);
     console.error(`Auto-registered ${autoCount} endpoint tools`);
   } else {
-    console.error(
-      "Serving the 7 discovery tools; every Procore endpoint stays reachable " +
-        "through procore_call_api. Set PROCORE_TOOL_MODE=all to also register " +
-        "a dedicated tool per endpoint."
-    );
+    console.error("Serving the 7 meta tools. Set PROCORE_TOOL_MODE=all to add dedicated tools.");
   }
 
   // Connect via stdio transport. withToolAliases keeps retired tool names
