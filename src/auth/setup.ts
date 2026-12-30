@@ -1,5 +1,5 @@
 import { createServer, IncomingMessage, ServerResponse } from "http";
-import { exchangeCodeForTokens } from "./oauth.js";
+import { createAuthorizationFlow } from "./authorization-flow.js";
 import { getAuthBaseUrl, getApiBaseUrl, getEnvironment } from "./oauth.js";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
@@ -58,9 +58,7 @@ async function main(): Promise<void> {
 
   const authBase = getAuthBaseUrl();
   const apiBase = getApiBaseUrl();
-  const authUrl =
-    `${authBase}/oauth/authorize?response_type=code&client_id=${encodeURIComponent(clientId)}` +
-    `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}`;
+  const { authorizationUrl: authUrl, handleCallback } = createAuthorizationFlow(clientId, REDIRECT_URI);
 
   console.log(`Environment: ${env}`);
   console.log(`Auth base: ${authBase}`);
@@ -70,28 +68,31 @@ async function main(): Promise<void> {
 
   const server = createServer(
     async (req: IncomingMessage, res: ServerResponse) => {
-      const url = new URL(req.url || "/", `http://localhost:${PORT}`);
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      const callback = await handleCallback(req.method, req.url);
+      if (callback.kind === "invalid") {
+        res.writeHead(400, { "Content-Type": "text/plain" });
+        res.end("Invalid or expired callback. Complete sign-in in the original Procore window.");
+        return;
+      }
 
-      // Procore redirects to http://localhost?code=XXX (root path with query params)
-      const code = url.searchParams.get("code");
-      const error = url.searchParams.get("error");
-
-      if (error) {
-        res.writeHead(400, { "Content-Type": "text/html" });
-        res.end(`<h1>Auth Error</h1><p>${error}</p>`);
-        console.error(`Auth error: ${error}`);
+      if (callback.kind === "denied" || callback.kind === "failed") {
+        const denied = callback.kind === "denied";
+        const message = denied
+          ? "Procore authorization was not granted."
+          : "Could not exchange the authorization code or save tokens.";
+        res.writeHead(denied ? 400 : 500, { "Content-Type": "text/plain" });
+        res.end(message);
+        console.error(`${message} Run npm run auth to try again.`);
         shutdown(1);
         return;
       }
 
-      if (code) {
+      if (callback.kind === "authorized") {
         try {
-          console.log("Exchanging authorization code for tokens...");
-          const tokens = await exchangeCodeForTokens(code, REDIRECT_URI);
-
-          // Verify by calling /me
           const meRes = await fetch(`${apiBase}/rest/v1.0/me`, {
-            headers: { Authorization: `Bearer ${tokens.access_token}` },
+            headers: { Authorization: `Bearer ${callback.accessToken}` },
           });
 
           if (meRes.ok) {
@@ -100,23 +101,17 @@ async function main(): Promise<void> {
           } else {
             console.log(`\n/me check returned ${meRes.status} (tokens still saved)`);
           }
-
-          res.writeHead(200, { "Content-Type": "text/html" });
-          res.end(SUCCESS_HTML);
-
-          console.log("Tokens saved to ~/.procore-mcp/tokens.json");
-          console.log("\nYou can now start the MCP server with: npm start");
-          shutdown(0);
-        } catch (err) {
-          res.writeHead(500, { "Content-Type": "text/html" });
-          res.end(`<h1>Error</h1><p>${(err as Error).message}</p>`);
-          console.error("Token exchange failed:", (err as Error).message);
-          shutdown(1);
+        } catch {
+          console.error("Could not verify the account with /me. Tokens were saved.");
         }
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(SUCCESS_HTML);
+        console.log("Tokens saved. Start the MCP server with npm start.");
+        shutdown(0);
         return;
       }
 
-      // No code — show waiting page or redirect manually
+      // The bare localhost URL shows the waiting page.
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(`<!DOCTYPE html><html><head><title>Procore Auth</title>
 <style>body{font-family:system-ui;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#0a0a0a;color:#fff}
@@ -133,7 +128,7 @@ h1{margin:0 0 .5rem}p{color:#999;margin:0}</style></head>
     }, 1000);
   }
 
-  server.listen(PORT, () => {
+  server.listen(PORT, "127.0.0.1", () => {
     console.log(`Callback server listening on port ${PORT}`);
     console.log(`Opening browser to authorize...\n`);
 

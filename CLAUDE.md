@@ -186,7 +186,9 @@ an app-level token at startup and re-mints it on expiry or a 401.
 ```
 PROCORE_CLIENT_ID     - OAuth client ID from Procore Developer Portal
 PROCORE_CLIENT_SECRET - OAuth client secret
-PROCORE_COMPANY_ID    - Default Procore company ID (integer)
+PROCORE_COMPANY_ID    - Default positive Procore company ID for the path and header
+PROCORE_READ_ONLY     - "true" allows only GET in the shared API client. Unset or
+                        "false" allows writes. Invalid values stop startup.
 PROCORE_REQUEST_TIMEOUT_MS - Per-request timeout for Procore API calls, in ms
                         (default 30000). Must be a positive integer; any
                         other value stops the server at startup.
@@ -197,9 +199,8 @@ PROCORE_GRANT_TYPE    - "authorization_code" (default; `npm run auth` once) or
                         minted at startup, held in memory, never on disk).
 PROCORE_TOKEN_PATH    - Optional token file path (default ~/.procore-mcp/tokens.json)
 PROCORE_TOOL_MODE     - "meta" (default) serves only the 7 discovery tools;
-                        "all" additionally registers one tool per endpoint.
-                        Coverage is identical either way — procore_call_api
-                        reaches every endpoint in both modes.
+                        "all" additionally registers eligible endpoint tools.
+                        Both modes enforce PROCORE_READ_ONLY.
 ```
 
 ## Releasing

@@ -28,6 +28,7 @@ process.env.PROCORE_TOKEN_PATH = TOKEN_PATH; // never the real ~/.procore-mcp/to
 process.env.PROCORE_GRANT_TYPE = "client_credentials"; // token comes from the mocked endpoint
 delete process.env.PROCORE_REQUEST_TIMEOUT_MS;
 delete process.env.PROCORE_COMPANY_ID;
+delete process.env.PROCORE_READ_ONLY;
 
 const TOKEN_URL = "https://login-sandbox.procore.com/oauth/token";
 const RFIS = "/rest/v1.0/projects/{project_id}/rfis";

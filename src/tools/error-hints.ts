@@ -2,10 +2,10 @@
  * Classifies a failed Procore call into a category with a recovery hint, so the
  * model gets advice that matches the cause instead of one generic suggestion.
  *
- * Pure: no I/O, no imports from the API client. Both `procore_call_api` and the
- * auto-registered endpoint tools build their error results here, so the two
- * cannot drift apart.
+ * Both `procore_call_api` and the auto-registered endpoint tools build
+ * their error results here, so the two cannot drift apart.
  */
+import { LOCAL_VALIDATION_ERROR } from "../api/local-validation.js";
 
 export type ErrorCategory =
   | "validation"
@@ -35,9 +35,6 @@ export type ToolTextResult = {
   content: Array<{ type: "text"; text: string }>;
   isError?: true;
 };
-
-/** Error name for bad tool arguments caught before any request goes out. */
-export const LOCAL_VALIDATION_ERROR = "LocalValidationError";
 
 /** Marks the client's notice on a failure it deliberately did not resend (POST/PATCH). */
 const NOT_RETRIED = /Not retried: /;
@@ -159,18 +156,6 @@ export function classifyThrownError(err: unknown): ErrorClassification {
     return { category: "config", retry: "not retryable as-is", hint: "Fix the server's environment configuration and restart it." };
   }
   return { category: "unknown", retry: "not retryable as-is", hint: "Unexpected failure; read the message above before retrying." };
-}
-
-export function localValidationError(message: string): Error {
-  const err = new Error(message);
-  err.name = LOCAL_VALIDATION_ERROR;
-  return err;
-}
-
-/** `{placeholder}`s still in a path after substitution: sending it can only 404. */
-export function unresolvedPlaceholders(path: string, pathParams?: Record<string, unknown>): string[] {
-  const names = [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
-  return names.filter((name) => pathParams?.[name] === undefined || pathParams[name] === null);
 }
 
 function errorResult(c: ErrorClassification, detail: string): ToolTextResult {

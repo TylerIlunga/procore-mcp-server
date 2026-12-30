@@ -1,4 +1,5 @@
 import { getRuntimeConfig } from "../../api/client.js";
+import { isReadOnly } from "../../api/read-only.js";
 import { readTokens, isTokenExpired } from "../../auth/token-store.js";
 import { getGrantType } from "../../auth/oauth.js";
 
@@ -7,6 +8,7 @@ export async function handleGetConfig(): Promise<string> {
   const tokens = readTokens();
 
   const lines: string[] = ["## Procore MCP Server Configuration\n"];
+  lines.push(`API access: ${isReadOnly() ? "read-only (GET only)" : "read/write"}`);
 
   // Auth status
   if (getGrantType() === "client_credentials") {

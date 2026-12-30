@@ -24,14 +24,19 @@ run time.
 
 **Run time:** `src/index.ts` loads `.env` (it never overrides variables that are
 already set), validates `PROCORE_CLIENT_ID`/`PROCORE_CLIENT_SECRET`,
-`PROCORE_ENV` and `PROCORE_GRANT_TYPE`, then checks auth. With `authorization_code`
+`PROCORE_ENV`, `PROCORE_GRANT_TYPE`, `PROCORE_READ_ONLY`, the timeout and any
+default company ID, then checks auth. With `authorization_code`
 that means a token file must exist; with `client_credentials` it mints a token. It then
 registers the tools over stdio:
 
-- `PROCORE_TOOL_MODE=meta` (the default) registers the 7 discovery tools. `procore_call_api`
-  reaches every endpoint.
-- `PROCORE_TOOL_MODE=all` additionally registers one tool per endpoint from
+- `PROCORE_TOOL_MODE=meta` (the default) registers the 7 meta tools.
+- `PROCORE_TOOL_MODE=all` additionally registers eligible tools from
   `data/tools-manifest.json` (`src/tools/auto-register.ts`).
+
+Both modes call `procoreApiCall`. It enforces GET-only access when
+`PROCORE_READ_ONLY=true` and resolves the company ID for the URL and header
+before requesting a token. The generic tool schema and generated tool list
+reflect the access mode. Discovery still reads the complete local catalog.
 
 In both modes the stdio transport is wrapped by `withToolAliases`
 (`src/tools/tool-aliases.ts`). It rewrites a `tools/call` for a retired name

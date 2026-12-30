@@ -1,5 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { isReadOnly } from "../api/read-only.js";
+import { isPositiveId } from "../api/request-context.js";
 import { handleDiscoverCategories } from "./handlers/discover-categories.js";
 import { handleDiscoverEndpoints } from "./handlers/discover-endpoints.js";
 import { handleGetEndpointDetails } from "./handlers/get-endpoint-details.js";
@@ -19,6 +21,7 @@ const LOCAL_READ_ONLY = {
 } as const;
 
 export function registerTools(server: McpServer): void {
+  const readOnly = isReadOnly();
   // 1. Discover Categories
   server.registerTool(
     "procore_discover_categories",
@@ -121,77 +124,70 @@ export function registerTools(server: McpServer): void {
   );
 
   // 4. Call API (the core tool)
+  const apiCallSchema = z.strictObject({
+    method: z
+      .enum(readOnly ? ["GET"] : ["GET", "POST", "PUT", "PATCH", "DELETE"])
+      .describe(
+        "HTTP method for the endpoint, exactly as reported by the discovery tools"
+      ),
+    path: z
+      .string()
+      .describe(
+        "API path with placeholders left intact, e.g. '/rest/v1.0/projects/{project_id}/rfis'. Supply the values via path_params rather than interpolating them here."
+      ),
+    path_params: z
+      .record(z.string(), z.string())
+      .optional()
+      .describe(
+        "Values substituted into the path's {placeholders}, e.g. { project_id: '12345' }. Required whenever the path contains a placeholder that procore_set_config does not already supply."
+      ),
+    query_params: z
+      .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+      .optional()
+      .describe(
+        "Query-string parameters. Use double underscores for Procore's bracket syntax: filters__status becomes filters[status]."
+      ),
+    body: z.record(z.string(), z.unknown()).optional().describe(
+      "JSON request body for POST/PUT/PATCH. Use the field names and nesting from procore_get_endpoint_details."
+    ),
+    company_id: z
+      .number().int().positive()
+      .optional()
+      .describe(
+        "Sets the Procore-Company-Id header and fills an omitted company_id path parameter for this call. Must match any explicit company in the path."
+      ),
+    page: z
+      .number()
+      .optional()
+      .describe("1-indexed page number for paginated endpoints (default 1)"),
+    per_page: z
+      .number()
+      .optional()
+      .describe("Items per page, 1-100 (default 100)"),
+  });
   server.registerTool(
     "procore_call_api",
     {
-      title: "Execute Any Procore API Call",
+      title: readOnly ? "Read Procore Data" : "Execute a Procore API Call",
       description:
-        "Executes any Procore REST API call. This is the only tool here that reaches Procore and the " +
-        "only one that can change data — resolve the exact method, path, and parameters with " +
-        "procore_get_endpoint_details first. " +
-        "WRITES ARE REAL: DELETE permanently removes the record, POST creates one, and PATCH/PUT " +
-        "overwrite fields, so confirm the target id before calling and prefer a GET to verify it exists. " +
-        "Handles OAuth from the saved tokens, substitutes {placeholders} from path_params, and rewrites " +
+        (readOnly
+          ? "Reads Procore data using GET only. PROCORE_READ_ONLY blocks all other API methods. "
+          : "Calls the Procore REST API. Writes affect live data. Confirm the target and intended change first. ") +
+        "Check the method, path and parameters with procore_get_endpoint_details. " +
+        "Handles OAuth, substitutes {placeholders} from path_params, and rewrites " +
         "double underscores in query keys into brackets (filters__status becomes filters[status]). " +
         "company_id and project_id fall back to whatever procore_set_config holds when the path needs " +
         "them and you omit them. " +
         "Returns the parsed JSON response together with pagination and rate-limit metadata. Failures " +
         "come back as an error payload carrying the HTTP status — commonly 401 when the token has " +
         "expired, 403 without tool permission, 404 when an id does not resolve, 422 when the body fails " +
-        "validation, and 429 when the rate limit is exhausted. " +
-        "Step 4 of the workflow; this reaches every Procore endpoint, including any not exposed as a " +
-        "dedicated tool.",
-      inputSchema: z.strictObject({
-        method: z
-          .enum(["GET", "POST", "PUT", "PATCH", "DELETE"])
-          .describe(
-            "HTTP method for the endpoint, exactly as reported by the discovery tools"
-          ),
-        path: z
-          .string()
-          .describe(
-            "API path with placeholders left intact, e.g. '/rest/v1.0/projects/{project_id}/rfis'. Supply the values via path_params rather than interpolating them here."
-          ),
-        path_params: z
-          .record(z.string(), z.string())
-          .optional()
-          .describe(
-            "Values substituted into the path's {placeholders}, e.g. { project_id: '12345' }. Required whenever the path contains a placeholder that procore_set_config does not already supply."
-          ),
-        query_params: z
-          .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
-          .optional()
-          .describe(
-            "Query-string parameters. Use double underscores for Procore's bracket syntax: filters__status becomes filters[status]."
-          ),
-        body: z
-          .record(z.string(), z.unknown())
-          .optional()
-          .describe(
-            "JSON request body for POST/PUT/PATCH. Use the exact field names and nesting from procore_get_endpoint_details; ignored on GET and DELETE."
-          ),
-        company_id: z
-          .number()
-          .optional()
-          .describe(
-            "Overrides the Procore-Company-Id header for this call only; defaults to the configured company"
-          ),
-        page: z
-          .number()
-          .optional()
-          .describe("1-indexed page number for paginated endpoints (default 1)"),
-        per_page: z
-          .number()
-          .optional()
-          .describe("Items per page, 1-100 (default 100)"),
-      }),
+        "validation, and 429 when the rate limit is exhausted.",
+      inputSchema: readOnly ? apiCallSchema.omit({ body: true }) : apiCallSchema,
       annotations: {
         title: "Procore API Call",
-        readOnlyHint: false,
-        // This tool can issue a DELETE, so the destructive path is genuinely
-        // reachable even though most calls through it are reads.
-        destructiveHint: true,
-        idempotentHint: false,
+        readOnlyHint: readOnly,
+        destructiveHint: !readOnly,
+        idempotentHint: readOnly,
         openWorldHint: true,
       },
     },
@@ -234,14 +230,10 @@ export function registerTools(server: McpServer): void {
     {
       title: "Show Server Configuration",
       description:
-        "Reports this server's current state: whether Procore OAuth tokens are present and still valid, " +
-        "the default company_id, and the active project_id that procore_call_api substitutes when you " +
-        "omit those parameters. " +
-        "Check this first when a call fails with 401 or 403, or to confirm which project subsequent " +
-        "calls will target before running a write. " +
-        "Never returns token values or the client secret — only whether credentials are present. " +
-        "Takes no arguments and returns a JSON object. Reads local process state, so it makes no " +
-        "Procore request. Pair with procore_set_config to change any of it.",
+        "Reports API access mode, OAuth status, and the default company_id and project_id. " +
+        "Use it to check the target project and whether only GET requests are allowed. " +
+        "Takes no arguments and returns local configuration as text without token values or secrets. " +
+        "Only company_id and project_id can be changed through procore_set_config.",
       inputSchema: z.object({}),
       annotations: { title: "Show Config", ...LOCAL_READ_ONLY },
     },
@@ -260,8 +252,7 @@ export function registerTools(server: McpServer): void {
         "Sets the default company_id or project_id that later procore_call_api requests use when the " +
         "path needs one and you omit it. Use it to switch project context mid-session instead of " +
         "restarting the server, then call procore_get_config to confirm what took effect. " +
-        "Only 'company_id' and 'project_id' are accepted; both are coerced to integers, and a " +
-        "non-numeric value is reported back as a message rather than stored. " +
+        "Only 'company_id' and 'project_id' are accepted. Supply the ID as a string of digits. " +
         "The change lives in memory for this server process only — it is never written to disk and is " +
         "lost on restart. Setting the same value twice is a no-op, and nothing in Procore is modified: " +
         "this only changes which ids this server fills in for you. " +
@@ -274,8 +265,9 @@ export function registerTools(server: McpServer): void {
           ),
         value: z
           .string()
+          .refine(isPositiveId, "Use a positive decimal ID.")
           .describe(
-            "The id to store, as a string of digits (e.g. '12345'). Coerced to an integer; a non-numeric value is rejected."
+            "The id to store as a string of digits (e.g. '12345')."
           ),
       }),
       annotations: {

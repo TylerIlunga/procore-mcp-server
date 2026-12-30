@@ -2,7 +2,11 @@
 
 [![procore-mcp-server MCP server](https://glama.ai/mcp/servers/TylerIlunga/procore-mcp-server/badges/card.svg)](https://glama.ai/mcp/servers/TylerIlunga/procore-mcp-server)
 
-MCP server that exposes the full [Procore](https://www.procore.com/) REST API to AI assistants like Claude. Built with TypeScript and the [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+Independent community MCP server for the [Procore](https://www.procore.com/) REST API. Built with TypeScript and the [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+
+Review [Procore's API Usage Guidelines](https://developers.procore.com/documentation/content/api-usage-guidelines)
+before connecting project data to an external assistant. Procore directs customers to
+[Procore AI MCP](https://developers.procore.com/documentation/content/developer-mcp) for that use.
 
 Works with **Claude Desktop**, **Claude Code**, and any MCP-compatible client.
 
@@ -16,8 +20,8 @@ A build-time parser converts Procore's OpenAPI spec into a compact catalog, then
 | `procore_discover_endpoints` | List endpoints in a category |
 | `procore_search_endpoints` | Full-text search across all endpoints |
 | `procore_get_endpoint_details` | Get full parameter schema for an endpoint |
-| `procore_call_api` | Execute any Procore API call |
-| `procore_get_config` | Show current config and auth status |
+| `procore_call_api` | Execute a Procore API request within the configured access mode |
+| `procore_get_config` | Show API access mode, company, project and auth status |
 | `procore_set_config` | Set runtime config (company_id, project_id) |
 
 > **Renamed:** `procore_call_api` was called `procore_api_call` before. Calls to
@@ -72,6 +76,32 @@ back to production. The server logs the resolved environment and API host on sta
 PROCORE_ENV=sandbox
 ```
 
+### Read-only mode
+
+To restrict Procore API requests to GET, set this in `.env` or the MCP client's
+server environment and restart the server.
+
+```env
+PROCORE_READ_ONLY=true
+```
+
+Check `procore_get_config` for `API access: read-only (GET only)`. The setting applies
+to both tool modes, including the old `procore_api_call` name. The local catalog
+remains searchable. In `all` mode only GET tools are registered alongside the seven
+meta tools. OAuth login and token refresh still work. You can switch company or
+project defaults with `procore_set_config`, but it cannot enable writes.
+
+**Writes are enabled by default** when the variable is absent or set to `false`.
+The server accepts `true` and `false` case-insensitively and rejects other values at
+startup. Read-only mode still allows access to data the account can read.
+
+### Company context
+
+An explicit company ID overrides the session default and `PROCORE_COMPANY_ID`.
+The server uses the same ID for the company path and the `Procore-Company-Id` header.
+Supplying conflicting company IDs fails locally. See
+[session defaults](docs/RELIABILITY.md#session-defaults-procore_set_config) for details.
+
 ### Service-account (client credentials) mode
 
 To run unattended with a Procore Developer Managed Service Account (DMSA) app instead
@@ -88,8 +118,10 @@ acts as the service account, so data visibility is whatever that account has bee
 granted in the company it is installed in, not any individual user's. The default is
 `authorization_code`, unchanged.
 
-By default the server exposes the **7 discovery tools**, and every Procore
-endpoint is reached through `procore_call_api`. Registering a dedicated tool
+### Tool modes
+
+By default the server exposes **7 meta tools**, including `procore_call_api`.
+Registering a dedicated tool
 per endpoint instead emits roughly 4.7 MB (~1.2M tokens) of tool definitions —
 more than any current model's context window — so that surface is opt-in:
 
@@ -97,8 +129,7 @@ more than any current model's context window — so that surface is opt-in:
 PROCORE_TOOL_MODE=all
 ```
 
-Coverage is identical in both modes; only the size of the advertised tool list
-differs. If you switch to `all` and are migrating from before v2.0.0, see
+Both modes respect `PROCORE_READ_ONLY`. If you switch to `all` and are migrating from before v2.0.0, see
 `data/tool-renames.json` for the old -> new tool name map.
 
 You'll need Procore's OpenAPI spec file placed at `specs/combined_OAS.json`. This file is not included in the repo due to its size (~64MB). Download it from the [Procore Developer Portal](https://developers.procore.com/) while signed in; there is no public download URL. You only need it to regenerate the catalog: the generated `data/` files are committed, so `npm start` works without it.
@@ -109,7 +140,9 @@ Build the catalog and compile TypeScript:
 npm run build
 ```
 
-Authenticate with Procore (opens browser for OAuth):
+For user login, run the following command and finish sign-in in the browser window
+it opens. The server checks a single-use OAuth state value before exchanging the
+code. If the callback is invalid, use the original window or restart the login.
 
 ```bash
 npm run auth
@@ -186,7 +219,7 @@ specs/        Source OAS file (gitignored — too large for the repo)
 
 2. **Auth**: Run `npm run auth` once to complete the OAuth flow in your browser. Tokens are saved to `~/.procore-mcp/tokens.json` and auto-refresh when expired.
 
-3. **Runtime**: The MCP server loads the catalog and registers the 7 discovery tools (plus the full per-endpoint surface when `PROCORE_TOOL_MODE=all`). When an AI assistant calls a tool, the server maps it to the correct Procore API endpoint, injects auth headers, handles rate limits and pagination, and returns the response.
+3. **Runtime**: The MCP server loads the catalog and registers the 7 meta tools plus eligible per-endpoint tools when `PROCORE_TOOL_MODE=all`. Before an API request, it checks the HTTP method and company context. It then adds auth headers, handles rate limits and pagination, and returns the response.
 
 ## License
 

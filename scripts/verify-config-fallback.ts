@@ -6,7 +6,8 @@
  *     to the values set by procore_set_config when omitted" really let the model
  *     omit them (schema) and really fill them in (request URL)
  *   - procore_call_api fills {company_id}/{project_id} placeholders the same way
- *   - the Procore-Company-Id header follows the session company_id
+ *   - URL and Procore-Company-Id agree, even with conflicting defaults
+ *   - contradictory explicit IDs fail before auth or HTTP
  *   - explicit arguments always win; with no default, the call is rejected
  *     locally with a hint naming procore_set_config, and nothing is sent
  *
@@ -28,13 +29,16 @@ process.env.PROCORE_CLIENT_ID = "test-id";
 process.env.PROCORE_CLIENT_SECRET = "test-secret";
 process.env.PROCORE_TOKEN_PATH = TOKEN_PATH;
 process.env.PROCORE_GRANT_TYPE = "client_credentials";
+process.env.PROCORE_READ_ONLY = "false";
 delete process.env.PROCORE_COMPANY_ID;
 
 const TOKEN_URL = "https://login-sandbox.procore.com/oauth/token";
 type Sent = { url: string; company: string | null };
 let sent: Sent[] = [];
+let mints = 0;
 globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
   if (String(url) === TOKEN_URL) {
+    mints++;
     return new Response(JSON.stringify({ access_token: "tok", token_type: "Bearer", expires_in: 5400 }), {
       headers: { "content-type": "application/json" },
     });
@@ -58,10 +62,13 @@ const pick = (method: string, path: string): Entry => {
 };
 const RFIS = "/rest/v1.0/projects/{project_id}/rfis";
 const rfis = pick("GET", RFIS);
+const WORKFLOWS = "/rest/v2.0/companies/{company_id}/workflows/tools";
+const workflows = pick("GET", WORKFLOWS);
+const projects = pick("GET", "/rest/v1.1/projects");
 
 const server = new McpServer({ name: "verify-config", version: "0" });
 registerTools(server);
-registerAutoTools(server, [rfis]);
+registerAutoTools(server, [rfis, workflows, projects]);
 const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
 await server.connect(serverSide);
 const client = new Client({ name: "verify-config", version: "0" });
@@ -75,6 +82,21 @@ const text = (r: Awaited<ReturnType<typeof client.callTool>>) =>
   (r.content as Array<{ text: string }>).map((c) => c.text).join("\n");
 const setConfig = (key: string, value: string) =>
   client.callTool({ name: "procore_set_config", arguments: { key, value } });
+const raw = (args: Record<string, unknown>) =>
+  client.callTool({ name: "procore_call_api", arguments: { method: "GET", path: WORKFLOWS, ...args } });
+
+async function checkCompany(
+  label: string,
+  expected: string,
+  call: () => ReturnType<typeof raw>,
+  target = `/companies/${expected}/workflows/tools`
+) {
+  sent = [];
+  const result = await call();
+  check(!result.isError, `${label}: ${text(result).slice(0, 200)}`);
+  check(sent.length === 1 && sent[0].url.endsWith(target), `${label}: wrong URL ${sent[0]?.url}`);
+  check(sent[0]?.company === expected, `${label}: expected company ${expected}, got ${sent[0]?.company}`);
+}
 
 try {
   // Schema: the generated tool lets the model omit the config-backed id.
@@ -98,6 +120,26 @@ try {
   check(text(r).includes("procore_set_config"), `hint must name procore_set_config: ${text(r).slice(0, 200)}`);
   check(sent.length === 0, "nothing may be sent with an unfilled placeholder");
 
+  const filtered = "/rest/v1.1/projects?filters[name]=What?&company_id=22";
+  for (const args of [
+    { path: "rest/v2.0/companies/22/workflows/tools" },
+    { path_params: { company_id: "22" }, company_id: 11 },
+    { path: "/rest/v2.0/companies/22/workflows/tools", company_id: 11 },
+    { path_params: { company_id: "22" }, query_params: { company_id: "11" } },
+    { path: "/rest/v1.1/projects?company_id=22", company_id: 11 },
+    { path: filtered, company_id: 11 },
+    { path: "/rest/v1.0/projects", method: "POST", body: { company_id: 22 }, company_id: 11 },
+    { path_params: { company_id: "12abc" } },
+    { path_params: { company_id: "0" } },
+  ]) {
+    r = await raw(args);
+    check(r.isError === true && text(r).includes("local_validation"), `invalid IDs: ${text(r).slice(0, 200)}`);
+  }
+  r = await client.callTool({ name: projects.toolName, arguments: { company_id: Number.MAX_SAFE_INTEGER + 1 } });
+  check(r.isError === true, "unsafe numeric company IDs must be rejected before conversion to strings");
+  check(mints === 0 && sent.length === 0, "invalid IDs must not trigger token or API requests");
+  await checkCompany("explicit header without defaults", "22", () => raw({ company_id: 22 }));
+
   // Session defaults fill the generated tool's path and the company header.
   await setConfig("project_id", "4242");
   await setConfig("company_id", "77");
@@ -106,6 +148,31 @@ try {
   check(r.isError !== true, `generated tool with defaults failed: ${text(r).slice(0, 200)}`);
   check(sent[0]?.url.endsWith("/rest/v1.0/projects/4242/rfis") ?? false, `wrong URL: ${sent[0]?.url}`);
   check(sent[0]?.company === "77", `Procore-Company-Id should follow procore_set_config: ${sent[0]?.company}`);
+
+  await checkCompany("session default", "77", () => raw({}));
+  await checkCompany("generated path", "22", () =>
+    client.callTool({ name: workflows.toolName, arguments: { company_id: "22" } })
+  );
+  await checkCompany("generic path", "22", () => raw({ path_params: { company_id: "22" } }));
+  await checkCompany("matching arguments", "22", () => raw({ company_id: 22, path_params: { company_id: "22" } }));
+  await checkCompany("header override", "22", () => raw({ company_id: 22 }));
+  await checkCompany("literal path", "22", () => raw({ path: WORKFLOWS.replace("{company_id}", "22") }));
+  await checkCompany("inline company with pagination", "22", () =>
+    raw({ path: "/rest/v1.1/projects?company_id=22", page: 2 }), "/projects?company_id=22&page=2");
+  await checkCompany("question mark in a filter", "22", () => raw({ path: filtered }), filtered);
+  await checkCompany("query scope", "22", () =>
+    client.callTool({ name: projects.toolName, arguments: { company_id: 22 } }),
+    "/projects?company_id=22"
+  );
+  await checkCompany("body scope", "22", () =>
+    raw({ path: "/rest/v1.0/projects", method: "POST", body: { company_id: 22 } }), "/projects");
+  await checkCompany("ignore nested data", "77", () =>
+    raw({ path: "/rest/v1.0/projects", method: "POST", body: { vendor: { company_id: 22 } } }), "/projects");
+  const legacy = "0472d820-8847-4913-8f46-e26d3bcc0f63";
+  await checkCompany("Workforce Planning legacy ID", "77", () =>
+    raw({ path: "/rest/v1.0/workforce-planning/v2/companies/{company_id}/tags", path_params: { company_id: legacy } }),
+    `/companies/${legacy}/tags`
+  );
 
   // An explicit argument beats the default.
   sent = [];
@@ -128,6 +195,19 @@ try {
   });
   check(sent[0]?.url.endsWith("/companies/55/users") ?? false, `env company fallback: ${sent[0]?.url}`);
   check(sent[0]?.company === "55", `env company header: ${sent[0]?.company}`);
+
+  const large = "9007199254740993";
+  await checkCompany("large explicit ID", large, () => raw({ path_params: { company_id: large } }));
+  await setConfig("company_id", large);
+  check((await setConfig("company_id", "22oops")).isError === true, "malformed company ID must fail");
+  check((await setConfig("project_id", "42oops")).isError === true, "malformed project ID must fail");
+  await checkCompany("large session ID survives rejected override", large, () => raw({}));
+  resetRuntimeConfig();
+  process.env.PROCORE_COMPANY_ID = "55oops";
+  sent = [];
+  r = await raw({});
+  check(r.isError === true && text(r).includes("PROCORE_COMPANY_ID"), "invalid env company must fail");
+  check(sent.length === 0, "partial company IDs must not route to a different company");
 } finally {
   delete process.env.PROCORE_COMPANY_ID;
   await client.close();

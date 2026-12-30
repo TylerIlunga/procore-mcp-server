@@ -11,6 +11,9 @@
  * (company_id only).
  */
 
+import { localValidationError } from "./local-validation.js";
+import type { ApiCallOptions } from "./types.js";
+
 /** Path identifiers the server can supply itself. */
 export const CONFIG_BACKED_PARAMS: ReadonlySet<string> = new Set(["company_id", "project_id"]);
 
@@ -37,28 +40,84 @@ export function contextDefault(key: string): string | undefined {
   return String(value);
 }
 
-/** The company to send in the Procore-Company-Id header when none was given. */
-export function defaultCompanyId(): number | null {
-  const value = contextDefault("company_id");
-  const id = value === undefined ? NaN : parseInt(value, 10);
-  return Number.isFinite(id) ? id : null;
+/** Preserve string IDs exactly. Rounding or partial parsing can change the target. */
+export function isPositiveId(value: unknown): value is string | number {
+  if (typeof value === "number") return Number.isSafeInteger(value) && value > 0;
+  return typeof value === "string" && /^[1-9]\d*$/.test(value);
 }
 
-/**
- * Fill `{company_id}` / `{project_id}` placeholders the caller left out from the
- * session defaults. Explicit values always win; other placeholders are untouched.
- */
-export function withContextDefaults(
-  path: string,
-  pathParams?: Record<string, string>
-): Record<string, string> | undefined {
-  const filled: Record<string, string> = { ...(pathParams ?? {}) };
-  for (const key of CONFIG_BACKED_PARAMS) {
-    if (!path.includes(`{${key}}`) || filled[key] !== undefined) continue;
-    const value = contextDefault(key);
-    if (value !== undefined) filled[key] = value;
+export function defaultCompanyId(): string | undefined {
+  const value = contextDefault("company_id");
+  if (value !== undefined && !isPositiveId(value)) {
+    throw new Error("PROCORE_COMPANY_ID must be a positive integer.");
   }
-  return Object.keys(filled).length > 0 ? filled : undefined;
+  return value;
+}
+
+// Workforce Planning accepts a legacy LaborChart UUID in the path. Its
+// Procore-Company-Id header still requires a separate numeric Procore ID.
+const LABORCHART_UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/** Resolve the company once, before auth, for both the URL and the routing header. */
+function resolveCompanyId(options: ApiCallOptions): string | undefined {
+  const { path, pathParams, queryParams, body, method, companyId } = options;
+  // Only the first question mark separates the path. Later ones can be part of a filter.
+  const [target] = path.split("#", 1);
+  const separator = target.indexOf("?");
+  const pathname = separator < 0 ? target : target.slice(0, separator);
+  const query = separator < 0 ? "" : target.slice(separator + 1);
+  const segment = pathname.match(/\/companies\/([^/]+)/)?.[1];
+  const key = segment?.match(/^\{([^}]+)\}$/)?.[1];
+  const pathId = key ? pathParams?.[key] : segment;
+  const legacy = pathname.includes("/workforce-planning/") && !!pathId && LABORCHART_UUID.test(pathId);
+
+  // Only the top-level company_id scopes a legacy API request. Nested
+  // fields and filters may refer to other companies.
+  const candidates: unknown[] = [
+    companyId,
+    pathId,
+    pathParams?.company_id,
+    queryParams?.company_id,
+    ...new URLSearchParams(query).getAll("company_id").filter((id) => id !== "{company_id}"),
+    ["POST", "PUT", "PATCH"].includes(method.toUpperCase()) ? body?.company_id : undefined,
+  ];
+  let explicit: string | undefined;
+  for (const value of candidates) {
+    if (value === undefined || (legacy && value === pathId)) continue;
+    if (!isPositiveId(value)) throw localValidationError("company_id must be a positive integer.");
+    if (explicit !== undefined && explicit !== String(value)) {
+      throw localValidationError("Conflicting company_id values. Use the same company in the path, parameters and header.");
+    }
+    explicit = String(value);
+  }
+  const resolved = explicit ?? defaultCompanyId();
+  if (legacy && !resolved) {
+    throw localValidationError("A LaborChart UUID requires a numeric Procore company_id. Set it with procore_set_config.");
+  }
+  return resolved;
+}
+
+/** Both generic and generated tools use this check before the first network call. */
+export function resolveRequestContext(options: ApiCallOptions) {
+  if (!options.path.startsWith("/") || options.path.startsWith("//")) {
+    throw localValidationError("Use a Procore API path starting with a single slash.");
+  }
+  const companyId = resolveCompanyId(options);
+  const pathParams = { ...options.pathParams };
+  if (companyId !== undefined && options.path.includes("{company_id}")) pathParams.company_id ??= companyId;
+  if (options.path.includes("{project_id}") && pathParams.project_id === undefined) {
+    const projectId = contextDefault("project_id");
+    if (projectId !== undefined) pathParams.project_id = projectId;
+  }
+  const missing = [...options.path.matchAll(/\{([^}]+)\}/g)]
+    .map((match) => match[1])
+    .filter((name) => !Object.hasOwn(pathParams, name) || pathParams[name] == null);
+  if (missing.length > 0) {
+    throw localValidationError(
+      `Missing required path parameter(s): ${missing.join(", ")}.` + missingContextHint(missing)
+    );
+  }
+  return { pathParams, companyId };
 }
 
 /** Hint for an unfilled config-backed placeholder: name the tool that sets it. */

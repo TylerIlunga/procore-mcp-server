@@ -26,13 +26,18 @@ call that keeps timing out: 4 attempts x the timeout, plus 7s of backoff.
 
 ## Session defaults (`procore_set_config`)
 
-`company_id` and `project_id` in a path may be omitted by the caller; the server
-fills them from `src/api/request-context.ts`. Precedence: explicit argument, then
-the value set with `procore_set_config`, then `PROCORE_COMPANY_ID` (company only).
-The `Procore-Company-Id` header follows the same order. Generated tools mark those
-two path ids optional in their schemas for this reason. If a value is still
-missing, the call is rejected locally, before any request, with a hint naming
-`procore_set_config`. Verified by `scripts/verify-config-fallback.ts`.
+Both tool modes resolve IDs in `src/api/request-context.ts`. Explicit arguments
+take priority over `procore_set_config`, then `PROCORE_COMPANY_ID` (company only).
+The generic caller's `company_id` fills an omitted company path ID and sets the
+`Procore-Company-Id` header. An explicit path ID also supplies the header.
+Top-level `company_id` in the query or a submitted JSON body participates in
+this check. Filters and nested fields do not select a company.
+
+Conflicting company IDs, malformed IDs and missing path parameters fail locally.
+Use positive decimal IDs. For large company IDs, pass a string through
+`path_params` or `procore_set_config` to preserve precision. Workforce Planning
+paths using a legacy LaborChart UUID need a separate numeric Procore company ID
+for the header. See `scripts/verify-config-fallback.ts`.
 
 ## Error results
 
@@ -92,6 +97,8 @@ The server exits with a clear stderr message, before any tool call is accepted, 
 - `PROCORE_CLIENT_ID`/`PROCORE_CLIENT_SECRET` are missing
 - `PROCORE_ENV` is not `production`, `sandbox`, or `sandbox-monthly`
 - `PROCORE_GRANT_TYPE` is not `authorization_code` or `client_credentials`
+- `PROCORE_READ_ONLY` is set to anything except `true` or `false` (case-insensitive)
+- a nonempty `PROCORE_COMPANY_ID` is not a positive decimal integer
 - `PROCORE_REQUEST_TIMEOUT_MS` is set but is not a positive integer (1 to 2147483647)
 - `authorization_code`: no token file exists. `client_credentials`: the startup mint fails
 

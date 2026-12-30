@@ -14,6 +14,18 @@
 
 ## Trust model
 
+- Browser login uses a fresh 256-bit OAuth `state` per attempt. The callback
+  listener binds to `127.0.0.1:80` for the registered `http://localhost` redirect.
+  A valid callback consumes the state before token exchange, including when a
+  user denies access. Missing, mismatched and repeated callbacks cannot obtain tokens.
+- Set `PROCORE_READ_ONLY=true` to limit the shared API client to GET before
+  token acquisition or network calls. This covers generic calls, retired names
+  and generated tools. OAuth token requests are separate. The flag defaults to
+  off and cannot be changed through MCP. Limit account permissions as well,
+  since GET responses can contain sensitive data.
+- The client resolves one numeric Procore company ID for the URL and routing
+  header. Contradictory explicit company IDs fail before a request is sent.
+  Session defaults can be overridden and do not restrict access to one company.
 - Single identity. The server acts as exactly one Procore principal: the user who ran
   `npm run auth`, or, with `client_credentials`, the service account (DMSA). A
   service-account token carries no per-user identity, and its data visibility is
