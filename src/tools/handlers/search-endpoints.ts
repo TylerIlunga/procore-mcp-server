@@ -1,4 +1,6 @@
 import { searchEndpoints } from "../../catalog/service.js";
+import { lifecycleNote } from "../lifecycle-note.js";
+import { requestFormatWarning } from "../../api/request-formats.js";
 
 export async function handleSearchEndpoints(args: {
   query: string;
@@ -20,10 +22,13 @@ export async function handleSearchEndpoints(args: {
     lines.push(
       `  Category: ${e.category} / ${e.module} | operationId: \`${e.operationId}\``
     );
+    if (e.deprecated) lines.push(`  ${lifecycleNote(e)}`);
+    const warning = requestFormatWarning(e.method, e.path, e.contentType);
+    if (warning) lines.push(`  ${warning}`);
   }
 
   lines.push(
-    "\nUse procore_get_endpoint_details with an operationId for full parameter info."
+    "\nPass an operationId as operation_id to procore_get_endpoint_details for parameters."
   );
 
   return lines.join("\n");

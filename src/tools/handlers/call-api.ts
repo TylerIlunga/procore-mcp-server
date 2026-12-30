@@ -10,7 +10,7 @@ export async function handleCallApi(args: {
   method: string;
   path: string;
   path_params?: Record<string, string>;
-  query_params?: Record<string, string | number | boolean>;
+  query_params?: ApiCallOptions["queryParams"];
   body?: Record<string, unknown>;
   company_id?: number;
   page?: number;

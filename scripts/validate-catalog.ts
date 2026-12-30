@@ -1,6 +1,8 @@
 import { readFileSync, existsSync, readdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { isCalendarDay, lifecycleStatus, utcDay } from "../src/catalog/lifecycle.js";
+import type { CatalogEntry } from "../src/catalog/types.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -16,13 +18,7 @@ function main() {
     process.exit(1);
   }
 
-  const catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as Array<{
-    operationId: string;
-    method: string;
-    path: string;
-    category: string;
-    module: string;
-  }>;
+  const catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as CatalogEntry[];
 
   // Load categories
   const categoriesPath = join(DATA_DIR, "categories.json");
@@ -43,6 +39,16 @@ function main() {
       errors++;
     }
     operationIds.add(entry.operationId);
+    for (const date of [entry.deprecatedAt, entry.sunset]) {
+      if (date !== undefined && !isCalendarDay(date)) {
+        console.error(`Invalid lifecycle date for ${entry.operationId}: ${date}`);
+        errors++;
+      }
+    }
+    if (entry.deprecatedAt && entry.sunset && entry.sunset < entry.deprecatedAt) {
+      console.error(`Sunset precedes deprecation for ${entry.operationId}`);
+      errors++;
+    }
 
     const detailPath = join(
       DATA_DIR,
@@ -94,6 +100,9 @@ function main() {
 
   console.log(`Validation passed: ${catalog.length} endpoints, ${operationIds.size} unique operationIds`);
   console.log(`Categories: ${Object.keys(categories.categories).length}`);
+  const today = utcDay();
+  const past = catalog.filter((entry) => lifecycleStatus(entry, today) === "past-sunset");
+  console.log(`As of ${today}, ${past.length} operations are past their recorded sunset. See npm run catalog:report.`);
 }
 
 main();

@@ -9,6 +9,8 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { procoreApiCall } from "../api/client.js";
 import { isReadOnly } from "../api/read-only.js";
+import { requestFormatWarning } from "../api/request-formats.js";
+import { bodyAllowed, canRegisterEndpoint, encodeQuery, queryGuidance, supportsParam } from "./endpoint-input.js";
 import { buildDescription } from "./description-builder.js";
 import { enrichParamDescription } from "./param-descriptions.js";
 import { buildAnnotations, buildTitle } from "./annotation-builder.js";
@@ -16,7 +18,8 @@ import { httpErrorResult, thrownErrorResult } from "./error-hints.js";
 import { CONFIG_BACKED_PARAMS } from "../api/request-context.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const MANIFEST_PATH = join(__dirname, "..", "..", "..", "data", "tools-manifest.json");
+const root = import.meta.url.endsWith(".ts") ? "../.." : "../../..";
+const MANIFEST_PATH = join(__dirname, root, "data", "tools-manifest.json");
 
 interface ToolParam {
   name: string;
@@ -69,7 +72,9 @@ function buildZodType(param: ToolParam, moduleName: string): z.ZodTypeAny {
       zodType = z.boolean().describe(desc);
       break;
     case "array":
-      zodType = z.array(z.unknown()).describe(desc);
+      zodType = (param.source === "query"
+        ? z.array(z.union([z.string(), z.number(), z.boolean()])).min(1)
+        : z.array(z.unknown())).describe(desc);
       break;
     case "object":
       zodType = z.record(z.string(), z.unknown()).describe(desc);
@@ -95,14 +100,15 @@ function buildZodType(param: ToolParam, moduleName: string): z.ZodTypeAny {
   return zodType;
 }
 
-function createToolHandler(entry: ToolManifestEntry) {
+function createToolHandler(entry: ToolManifestEntry, bindings: Map<string, ToolParam>) {
   return async (args: Record<string, unknown>) => {
     const pathParams: Record<string, string> = {};
-    const queryParams: Record<string, string | number | boolean> = {};
+    const queryParams: Record<string, unknown> = {};
     const bodyObj: Record<string, unknown> = {};
 
-    for (const param of entry.params) {
-      const value = args[param.name];
+    // Schema keys are sanitized for MCP. Retain the original Procore names on the wire.
+    for (const [key, param] of bindings) {
+      const value = args[key];
       if (value === undefined || value === null) continue;
 
       switch (param.source) {
@@ -110,7 +116,7 @@ function createToolHandler(entry: ToolManifestEntry) {
           pathParams[param.name] = String(value);
           break;
         case "query":
-          queryParams[param.name] = value as string | number | boolean;
+          queryParams[param.name] = value;
           break;
         case "body":
           bodyObj[param.name] = value;
@@ -118,9 +124,13 @@ function createToolHandler(entry: ToolManifestEntry) {
       }
 
       // Identifier that Procore expects in the URL *and* the payload.
-      if (param.alsoBody && param.source !== "body") {
+      if (param.alsoBody && param.source !== "body" && bodyAllowed(entry.method)) {
         bodyObj[param.name] = value;
       }
+    }
+
+    for (const key of ["page", "per_page"]) {
+      if (!bindings.has(key) && typeof args[key] === "number") queryParams[key] = args[key];
     }
 
     let body: Record<string, unknown> | undefined;
@@ -134,7 +144,7 @@ function createToolHandler(entry: ToolManifestEntry) {
         path: entry.path,
         pathParams,
         queryParams:
-          Object.keys(queryParams).length > 0 ? queryParams : undefined,
+          Object.keys(queryParams).length > 0 ? encodeQuery(entry.operationId, queryParams) : undefined,
         body,
       });
 
@@ -196,12 +206,14 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
   const readOnly = isReadOnly();
   for (const entry of manifest) {
     if (readOnly && entry.method !== "GET") continue;
+    if (!canRegisterEndpoint(entry)) continue;
     const shape: Record<string, z.ZodType> = {};
+    const bindings = new Map<string, ToolParam>();
 
-    // Include all path params (required) + first 30 query/body params
+    // Keep required fields even when a long form lists them after optional fields.
     const pathP = entry.params.filter((p) => p.source === "path");
-    const otherP = entry.params.filter((p) => p.source !== "path");
-    const selectedParams = [...pathP, ...otherP.slice(0, 30)];
+    const otherP = entry.params.filter((p) => p.source !== "path" && supportsParam(entry, p));
+    const selectedParams = [...pathP, ...otherP.filter((p, index) => index < 30 || p.required)];
 
     for (const param of selectedParams) {
       const safeName = param.name
@@ -211,6 +223,7 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
       // The manifest already collapses duplicates; this guard keeps a stray
       // collision from silently replacing an earlier param's schema.
       if (shape[safeName]) continue;
+      bindings.set(safeName, param);
       shape[safeName] = buildZodType(
         { ...param, name: safeName },
         entry.module
@@ -235,7 +248,8 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
       }
     }
 
-    const description = buildDescription(entry);
+    const warning = requestFormatWarning(entry.method, entry.path, entry.contentType);
+    const description = [warning, buildDescription(entry), queryGuidance(entry.operationId)].filter(Boolean).join("\n\n");
     const annotations = buildAnnotations(
       entry.method,
       entry.toolName,
@@ -254,7 +268,7 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
           inputSchema: Object.keys(shape).length ? z.strictObject(shape) : z.object({}),
           annotations,
         },
-        createToolHandler(entry)
+        createToolHandler(entry, bindings)
       );
       registered++;
     } catch (err) {

@@ -1,4 +1,10 @@
-export interface CatalogEntry {
+export interface EndpointLifecycle {
+  deprecated?: boolean;
+  deprecatedAt?: string;
+  sunset?: string;
+}
+
+export interface CatalogEntry extends EndpointLifecycle {
   operationId: string;
   method: string;
   path: string;
@@ -25,7 +31,7 @@ export interface CategoryIndex {
   generatedAt: string;
 }
 
-export interface EndpointDetail {
+export interface EndpointDetail extends EndpointLifecycle {
   operationId: string;
   method: string;
   path: string;

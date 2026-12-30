@@ -1,5 +1,8 @@
 import { getEndpointDetails } from "../../catalog/service.js";
 import { isReadOnly } from "../../api/read-only.js";
+import { isRequestUnsupported, requestFormatWarning } from "../../api/request-formats.js";
+import { lifecycleNote } from "../lifecycle-note.js";
+import { queryGuidance } from "../endpoint-input.js";
 
 export async function handleGetEndpointDetails(args: {
   operation_id: string;
@@ -15,6 +18,12 @@ export async function handleGetEndpointDetails(args: {
     `**${detail.summary}**`,
     "",
   ];
+
+  if (detail.deprecated) lines.push(lifecycleNote(detail), "");
+  const warning = requestFormatWarning(detail.method, detail.path, detail.requestBody?.contentType);
+  if (warning) lines.push(warning, "");
+  const query = queryGuidance(detail.operationId);
+  if (query) lines.push(query, "");
 
   if (detail.description) {
     lines.push(detail.description, "");
@@ -81,9 +90,13 @@ export async function handleGetEndpointDetails(args: {
     lines.push("");
   }
 
-  lines.push(isReadOnly() && detail.method !== "GET"
-    ? "This operation is unavailable in read-only mode. Only GET is allowed."
-    : "Use procore_call_api to execute this endpoint.");
+  if (isReadOnly() && detail.method !== "GET") {
+    lines.push("This operation is unavailable in read-only mode. Only GET is allowed.");
+  } else if (isRequestUnsupported(detail.method, detail.path)) {
+    lines.push("This request format is unavailable through procore_call_api.");
+  } else if (!detail.deprecated) {
+    lines.push("Use procore_call_api to execute this endpoint.");
+  }
 
   return lines.join("\n");
 }

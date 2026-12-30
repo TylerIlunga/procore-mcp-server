@@ -9,6 +9,7 @@ specs/combined_OAS.json                         MCP client (Claude Desktop / Cod
 scripts/generate-catalog.ts                       src/index.ts
         |                                                |
 data/catalog.json, categories.json,         src/tools/  (handlers, registry,
+data/*-formats.json,                                     input encoding,
 data/endpoint-details/*.json                            auto-register, description builders)
         |                                          |              |
 scripts/generate-tools-manifest.ts           src/catalog/      src/api/client.ts
@@ -37,6 +38,9 @@ Both modes call `procoreApiCall`. It enforces GET-only access when
 `PROCORE_READ_ONLY=true` and resolves the company ID for the URL and header
 before requesting a token. The generic tool schema and generated tool list
 reflect the access mode. Discovery still reads the complete local catalog.
+The API client checks the resolved path against `data/request-formats.json`.
+Generated tools use `data/query-formats.json` to preserve query encodings.
+Both indexes are generated with the catalog, so a clone can compile without the source export.
 
 In both modes the stdio transport is wrapped by `withToolAliases`
 (`src/tools/tool-aliases.ts`). It rewrites a `tools/call` for a retired name
@@ -62,7 +66,7 @@ entry.
 | Decision | Rationale |
 |---|---|
 | Generate the catalog at build time and commit `data/` | No 64MB parse at startup; CI can verify artifacts without the spec |
-| Meta tools by default, per-endpoint tools opt-in | Around 2,900 tools overwhelm tool selection; coverage is identical either way |
+| Meta tools by default, per-endpoint tools opt-in | Keep tool selection small. Omit named tools with unsupported formats or required inputs. |
 | Node built-in `fetch`, no HTTP library | Fewer dependencies; Node 20+ ships it |
 | Tool names normalized to `verb_noun` | Procore's titles use inconsistent verbs; see CLAUDE.md |
 

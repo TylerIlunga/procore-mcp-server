@@ -24,6 +24,7 @@ import {
 } from "./purpose-builder.js";
 import { buildVersionSiblingNote } from "./version-sibling-note.js";
 import { trimToWholeSentence } from "./sentence-trim.js";
+import { lifecycleNote } from "./lifecycle-note.js";
 
 interface ManifestEntry {
   toolName: string;
@@ -57,8 +58,7 @@ export function buildDescription(entry: ManifestEntry): string {
 
   parts.push(buildPurpose(entry, resource));
 
-  const deprecation = buildDeprecationNotice(entry);
-  if (deprecation) parts.push(deprecation);
+  if (entry.deprecated) parts.push(lifecycleNote(entry));
 
   const usage = buildUsageGuidance(entry, resource);
   if (usage) parts.push(usage);
@@ -106,14 +106,6 @@ function scopePhrase(path: string): string {
   if (path.includes("/projects/{")) return "in the specified Procore project";
   if (path.includes("/companies/{")) return "for the specified Procore company";
   return "in Procore";
-}
-
-function buildDeprecationNotice(entry: ManifestEntry): string {
-  if (!entry.deprecated) return "";
-  const sunset = entry.sunset
-    ? ` It is scheduled for removal on ${entry.sunset}`
-    : " It may be removed without further notice";
-  return `DEPRECATED: Procore has deprecated this endpoint${entry.deprecatedAt ? ` (as of ${entry.deprecatedAt})` : ""}.${sunset}; prefer a newer version of this resource where one exists, and use procore_search_endpoints to find it.`;
 }
 
 /**

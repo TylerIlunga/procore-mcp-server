@@ -39,13 +39,21 @@ Use positive decimal IDs. For large company IDs, pass a string through
 paths using a legacy LaborChart UUID need a separate numeric Procore company ID
 for the header. See `scripts/verify-config-fallback.ts`.
 
+## Formats and filters
+
+Before fetching a token for a request, the client checks the resolved method and path against
+`data/request-formats.json`. It rejects unsupported media types and GET or DELETE bodies locally.
+For raw query parameters, an array repeats the same key. A comma-separated string stays a single value.
+Named tools use `data/query-formats.json` to distinguish comma-separated arrays, repeated keys and explicit nested fields.
+
 ## Error results
 
 Both `procore_call_api` and the per-endpoint tools build failures through
 `src/tools/error-hints.ts`, so the two can't drift. Any Procore response with
-status >= 400, and any thrown failure, comes back with `isError: true`. A 2xx is
-a success even when the body is empty (`[]` means nothing matched; it is not a
-failure). An error result opens with a machine-readable line, then the usual
+status >= 400, and any thrown failure, comes back with `isError: true`. Empty 2xx responses are valid.
+If the server cannot decode a successful response, it returns `unsupported_response`
+without retrying. Check the record before repeating a write.
+An error result opens with a machine-readable line, then the usual
 status, notice and Procore body, then a `Suggestion:` for the category:
 
 ```
@@ -66,6 +74,7 @@ Suggestion: The Procore user or service account lacks permission ... Procore err
 | `client_error` | other 4xx | Read Procore's body |
 | `timeout` | `timed out after N ms` | Transient, retry later or raise `PROCORE_REQUEST_TIMEOUT_MS`. POST/PATCH: check first |
 | `network` | connection failed | Transient connectivity. POST/PATCH: check first |
+| `unsupported_response` | Successful HTTP response with an unsupported media type or invalid JSON | Use Procore for downloads. Verify the record before repeating a write. |
 | `local_validation` | bad arguments, e.g. an unfilled `{placeholder}` in the path | Fix the input; nothing was sent |
 | `config` | invalid `PROCORE_*` environment | Fix the configuration and restart |
 

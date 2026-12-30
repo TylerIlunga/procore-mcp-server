@@ -6,6 +6,8 @@
 export interface OASParameter {
   name: string;
   in: string;
+  style?: string;
+  explode?: boolean;
   description?: string;
   required?: boolean;
   schema?: Record<string, unknown>;

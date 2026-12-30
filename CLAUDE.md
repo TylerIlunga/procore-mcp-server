@@ -1,26 +1,26 @@
 # Procore MCP Server
 
-> MCP server exposing the full Procore REST API for Claude Desktop and Claude Code. Single-user OAuth. TypeScript + @modelcontextprotocol/sdk.
+> Community MCP server for Procore API discovery and supported JSON requests. TypeScript + @modelcontextprotocol/sdk.
 
 ## Quick Start
 
 ```bash
-npm install
-npm run build          # Generate catalog from OAS + compile TypeScript
+npm ci
+npx tsc                # Compile with the committed catalog
 npm run auth           # One-time: OAuth flow to get Procore tokens
 npm start              # Start MCP server (stdio transport)
 ```
 
 ## Architecture
 
-**7 MCP tools** provide full coverage of Procore API endpoints:
+**7 meta tools** provide discovery, configuration and supported requests.
 
 | Tool | Purpose |
 |------|---------|
 | `procore_discover_categories` | List API categories with endpoint counts |
 | `procore_discover_endpoints` | List endpoints in a category/module |
 | `procore_get_endpoint_details` | Get full parameter schema for an endpoint |
-| `procore_call_api` | Execute any Procore API call |
+| `procore_call_api` | Execute a supported request within the configured access mode |
 | `procore_search_endpoints` | Full-text search across endpoints |
 | `procore_get_config` | Show current config (company_id, auth status) |
 | `procore_set_config` | Set runtime config (company_id, project_id) |
@@ -45,13 +45,15 @@ and `scripts/manifest/` (entry building, naming, params, version dedup,
 collision resolution, version siblings, description clearing);
 `scripts/shared/truncate.ts` is used by both.
 
-Current spec (2026-11-21): 3,391 operations -> 3,151 generated tools + 7 meta tools.
+Run `npm run build` only with the local source export. It also regenerates
+`data/request-formats.json` and `data/query-formats.json`. Use `npm run catalog:report`
+to check sunset dates, format limitations and named tool counts.
 When a spec refresh renames or removes generated tools, write a migration map
 `data/tool-renames-<prev>-to-<next>.json` (see the v2.1.0 -> v2.2.0 one) and
 link it in the release notes; `data/tool-renames.json` is a different, per-build
 raw-summary -> normalized-name map.
 The manifest drops older-version duplicates of the same path and the
-non-callable `/oauth/*` endpoints; both stay reachable via `procore_call_api`.
+interactive `/oauth/*` endpoints. Use `npm run auth` for browser login.
 
 ### Tool Description Quality
 

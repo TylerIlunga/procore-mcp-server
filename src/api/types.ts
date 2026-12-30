@@ -25,11 +25,14 @@ export interface ProcoreApiError {
   details?: unknown;
 }
 
+type QueryScalar = string | number | boolean;
+export type QueryValue = QueryScalar | QueryScalar[];
+
 export interface ApiCallOptions {
   method: string;
   path: string;
   pathParams?: Record<string, string>;
-  queryParams?: Record<string, string | number | boolean>;
+  queryParams?: Record<string, QueryValue>;
   body?: Record<string, unknown>;
   companyId?: number;
   page?: number;

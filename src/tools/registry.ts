@@ -51,15 +51,12 @@ export function registerTools(server: McpServer): void {
     {
       title: "Discover Endpoints in a Category",
       description:
-        "Lists the Procore endpoints inside one category or module, optionally narrowed by a summary " +
-        "substring or HTTP method. Use it after procore_discover_categories to enumerate a focused " +
-        "area; prefer procore_search_endpoints when you have a keyword but no category. " +
-        "Every argument is optional, but omitting all of them returns the entire ~3,100-endpoint " +
-        "catalog, so pass at least a category or a search term. " +
-        "Returns a JSON array of {operationId, summary, method, path}; feed an operationId to " +
-        "procore_get_endpoint_details. Filters that match nothing return an empty array, not an error. " +
-        "Reads the bundled catalog: no Procore request, no authentication, no rate-limit cost. " +
-        "Step 2 of the workflow.",
+        "Lists endpoints grouped by category and module, with deprecated operations last in each " +
+        "group and recorded sunset dates when available. Choose a category or module from " +
+        "procore_discover_categories, or filter by search terms or HTTP method. Omitting all filters " +
+        "returns the entire catalog. Each text result includes the method, path, summary and " +
+        "operationId for procore_get_endpoint_details. A no-match message suggests how to broaden " +
+        "the search. Reads the local catalog without calling Procore.",
       inputSchema: z.strictObject({
         category: z
           .string()
@@ -71,13 +68,13 @@ export function registerTools(server: McpServer): void {
           .string()
           .optional()
           .describe(
-            "Module within the category, e.g. 'RFI', 'Submittals', 'Punch List'. Ignored unless category is also given."
+            "Module name from procore_discover_categories. Add category to restrict the search to one category."
           ),
         search: z
           .string()
           .optional()
           .describe(
-            "Case-insensitive substring matched against endpoint summary text; combine with category to narrow a large module"
+            "Every term must match the summary, tag, path or operationId. Matches are case-insensitive."
           ),
         method_filter: z
           .enum(["GET", "POST", "PUT", "PATCH", "DELETE"])
@@ -101,7 +98,8 @@ export function registerTools(server: McpServer): void {
       title: "Get Full Endpoint Details",
       description:
         "Returns the complete parameter schema for one Procore endpoint: every path, query, and body " +
-        "field with its type and required flag, plus the response shape. " +
+        "field with its type and required flag, plus the response shape. Deprecated operations " +
+        "include available sunset dates and newer versions of the same route when listed. " +
         "Call this after discovery and before procore_call_api — it needs exact parameter names, " +
         "and guessing them is the most common cause of a rejected request. " +
         "Takes the operationId string that procore_discover_endpoints and procore_search_endpoints " +
@@ -124,6 +122,7 @@ export function registerTools(server: McpServer): void {
   );
 
   // 4. Call API (the core tool)
+  const scalar = z.union([z.string(), z.number(), z.boolean()]);
   const apiCallSchema = z.strictObject({
     method: z
       .enum(readOnly ? ["GET"] : ["GET", "POST", "PUT", "PATCH", "DELETE"])
@@ -142,10 +141,10 @@ export function registerTools(server: McpServer): void {
         "Values substituted into the path's {placeholders}, e.g. { project_id: '12345' }. Required whenever the path contains a placeholder that procore_set_config does not already supply."
       ),
     query_params: z
-      .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+      .record(z.string(), z.union([scalar, z.array(scalar).min(1)]))
       .optional()
       .describe(
-        "Query-string parameters. Use double underscores for Procore's bracket syntax: filters__status becomes filters[status]."
+        "Use bracketed keys or double underscores (filters__status becomes filters[status]). An array repeats the same key once per value."
       ),
     body: z.record(z.string(), z.unknown()).optional().describe(
       "JSON request body for POST/PUT/PATCH. Use the field names and nesting from procore_get_endpoint_details."
@@ -174,12 +173,13 @@ export function registerTools(server: McpServer): void {
           ? "Reads Procore data using GET only. PROCORE_READ_ONLY blocks all other API methods. "
           : "Calls the Procore REST API. Writes affect live data. Confirm the target and intended change first. ") +
         "Check the method, path and parameters with procore_get_endpoint_details. " +
+        "Supports JSON requests and JSON or text responses. Multipart uploads, merge patch, GET or DELETE bodies and binary downloads are unsupported. " +
         "Handles OAuth, substitutes {placeholders} from path_params, and rewrites " +
         "double underscores in query keys into brackets (filters__status becomes filters[status]). " +
         "company_id and project_id fall back to whatever procore_set_config holds when the path needs " +
         "them and you omit them. " +
-        "Returns the parsed JSON response together with pagination and rate-limit metadata. Failures " +
-        "come back as an error payload carrying the HTTP status — commonly 401 when the token has " +
+        "Returns the response with available pagination and rate-limit metadata. HTTP errors " +
+        "include their status — commonly 401 when the token has " +
         "expired, 403 without tool permission, 404 when an id does not resolve, 422 when the body fails " +
         "validation, and 429 when the rate limit is exhausted.",
       inputSchema: readOnly ? apiCallSchema.omit({ body: true }) : apiCallSchema,
@@ -201,19 +201,17 @@ export function registerTools(server: McpServer): void {
     {
       title: "Full-Text Search Across Endpoints",
       description:
-        "Searches every Procore endpoint's summary, tag, and path for a term and returns the matches " +
-        "ranked by relevance. This is the fastest way in when you already know roughly what you want " +
-        "('punch list', 'submittal', 'budget line item'); reach for procore_discover_categories instead " +
-        "when you want to browse the API surface rather than search it. " +
-        "Returns a JSON array of {operationId, summary, method, path}; feed an operationId to " +
-        "procore_get_endpoint_details to get its parameters. A term with no matches returns an empty " +
-        "array, so retry with a broader or singular form before concluding the endpoint does not exist. " +
-        "Reads the bundled catalog: no Procore request, no authentication, no rate-limit cost.",
+        "Searches the local catalog by summary, tag and path without calling Procore. Use a keyword " +
+        "such as 'punch list' when you don't know the category. Returns up to 50 text results, " +
+        "ranking all-term matches ahead of partial matches and favoring non-deprecated operations " +
+        "within each group. Deprecated operations include recorded sunset dates when available. " +
+        "Pass an operationId to procore_get_endpoint_details to inspect parameters. If nothing " +
+        "matches, try a broader term.",
       inputSchema: z.strictObject({
         query: z
           .string()
           .describe(
-            "Search term matched against endpoint summaries, tags, and paths, e.g. 'RFI', 'budget', 'punch list'. Single keywords match more broadly than phrases."
+            "Keywords matched against endpoint summaries, tags and paths, e.g. 'RFI', 'budget', 'punch list'."
           ),
       }),
       annotations: { title: "Search Endpoints", ...LOCAL_READ_ONLY },

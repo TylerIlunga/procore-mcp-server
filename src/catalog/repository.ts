@@ -1,11 +1,11 @@
 import { readFileSync } from "fs";
-import { join, dirname } from "path";
+import { join } from "path";
 import { fileURLToPath } from "url";
 import type { CatalogEntry, CategoryIndex, EndpointDetail } from "./types.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-// When compiled: dist/src/catalog/ → need ../../../data to reach project root
-const DATA_DIR = join(__dirname, "..", "..", "..", "data");
+// Tests load src/catalog/*.ts directly. The compiled server lives in dist/src/catalog/.
+const relativeData = import.meta.url.endsWith(".ts") ? "../../data/" : "../../../data/";
+const DATA_DIR = fileURLToPath(new URL(relativeData, import.meta.url));
 
 let catalogCache: CatalogEntry[] | null = null;
 let categoriesCache: CategoryIndex | null = null;
@@ -27,6 +27,7 @@ export function loadCategories(): CategoryIndex {
 export function loadEndpointDetail(
   operationId: string
 ): EndpointDetail | null {
+  if (!findByOperationId(operationId)) return null;
   try {
     const raw = readFileSync(
       join(DATA_DIR, "endpoint-details", `${operationId}.json`),
