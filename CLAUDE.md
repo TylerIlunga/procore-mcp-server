@@ -211,10 +211,17 @@ Releases are cut by hand. **Bump `package.json` in the same PR as the release** 
 it is not updated automatically, and silently drifted from the tags between
 v1.0.0 and v1.2.0.
 
-1. Merge the work to `main`.
-2. Set `version` in `package.json` to the version being shipped.
-3. Tag and publish:
-   `gh release create vX.Y.Z --target main --title "..." --notes-file NOTES.md`
+1. Update the version in `package.json` and `package-lock.json`. Include migration
+   guidance when the set of named tools changes. Merge the release to `main`.
+2. From a clean checkout of the merge commit, run `npm ci`, `npm run validate`,
+   `npm test` and `npm pack`. The prepack hook compiles the committed snapshot.
+3. Run `npm run test:package -- ./procore-mcp-server-X.Y.Z.tgz` on macOS or Linux.
+   This installs production dependencies in a temporary directory and tests the
+   installed CLI and MCP handshake with dummy credentials.
+4. Attach that tarball to the GitHub release with
+   `gh release create vX.Y.Z ./procore-mcp-server-X.Y.Z.tgz --target FULL_SHA --title "..." --notes-file NOTES.md`.
+   To publish to npm, use `npm publish ./procore-mcp-server-X.Y.Z.tgz --access public`
+   and compare the registry integrity value to the output of `npm pack --json`.
 
 Notes: `--target` takes a branch name or a full commit SHA — an abbreviated SHA
 is rejected. Write notes to a file rather than inlining them; long `--notes`

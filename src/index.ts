@@ -15,45 +15,8 @@ import {
 import { getRequestTimeoutMs } from "./api/request-timeout.js";
 import { isReadOnly } from "./api/read-only.js";
 import { defaultCompanyId } from "./api/request-context.js";
-import { readFileSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-/** The published package version, so the MCP handshake reports the truth. */
-function packageVersion(): string {
-  try {
-    const pkg = JSON.parse(
-      readFileSync(join(__dirname, "..", "..", "package.json"), "utf8")
-    );
-    return pkg.version || "0.0.0";
-  } catch {
-    return "0.0.0";
-  }
-}
-
-// Load .env file manually
-function loadEnv(): void {
-  // When compiled: dist/src/index.js → need ../../.env to reach project root
-  const envPath = join(__dirname, "..", "..", ".env");
-  try {
-    const content = readFileSync(envPath, "utf8");
-    for (const line of content.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eqIdx = trimmed.indexOf("=");
-      if (eqIdx < 0) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      const value = trimmed.slice(eqIdx + 1).trim();
-      if (!process.env[key]) {
-        process.env[key] = value;
-      }
-    }
-  } catch {
-    // .env not found, rely on env vars passed by Claude Desktop/Code
-  }
-}
+import { loadEnv } from "./auth/env.js";
+import { packageVersion } from "./version.js";
 
 async function main(): Promise<void> {
   loadEnv();
@@ -98,7 +61,7 @@ async function main(): Promise<void> {
     // Check tokens exist
     console.error(
       "ERROR: No Procore auth tokens found.\n" +
-        "Run 'npm run auth' to authenticate with Procore first."
+        "Run 'procore-mcp-server auth' or, in a source checkout, 'npm run auth'."
     );
     process.exit(1);
   }
@@ -112,7 +75,7 @@ async function main(): Promise<void> {
     );
   } catch (err) {
     console.error(
-      "ERROR: Failed to load catalog. Run 'npm run build' first.\n" +
+      "ERROR: Failed to load catalog. Reinstall the package or restore the data directory.\n" +
         (err as Error).message
     );
     process.exit(1);

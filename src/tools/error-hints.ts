@@ -62,7 +62,7 @@ function classifyStatus(status: number, notRetried: boolean): ErrorClassificatio
       retry: "not retryable as-is",
       hint:
         "The access token was refreshed once and Procore still rejected it. Run " +
-        "`npm run auth` to log in again, or check PROCORE_CLIENT_ID/PROCORE_CLIENT_SECRET.",
+        "`procore-mcp-server auth` (`npm run auth` from source), or check PROCORE_CLIENT_ID/PROCORE_CLIENT_SECRET.",
     };
   }
   if (status === 403) {
@@ -158,7 +158,7 @@ export function classifyThrownError(err: unknown): ErrorClassification {
     return {
       category: "auth",
       retry: "not retryable as-is",
-      hint: "Could not obtain a valid Procore token. Run `npm run auth`, or check PROCORE_CLIENT_ID/PROCORE_CLIENT_SECRET.",
+      hint: "Could not obtain a valid Procore token. Run `procore-mcp-server auth` (`npm run auth` from source), or check PROCORE_CLIENT_ID/PROCORE_CLIENT_SECRET.",
     };
   }
   if (/^PROCORE_[A-Z_]+ (must|and)/.test(message)) {
