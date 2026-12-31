@@ -6,6 +6,7 @@
  * their error results here, so the two cannot drift apart.
  */
 import { LOCAL_VALIDATION_ERROR } from "../api/local-validation.js";
+import { UnsupportedResponseError } from "../api/response-format.js";
 
 export type ErrorCategory =
   | "validation"
@@ -18,6 +19,7 @@ export type ErrorCategory =
   | "timeout"
   | "network"
   | "local_validation"
+  | "unsupported_response"
   | "config"
   | "unknown";
 
@@ -128,6 +130,13 @@ export function classifyThrownError(err: unknown): ErrorClassification {
   const name = err instanceof Error ? err.name : "";
   const unconfirmed = NOT_RETRIED.test(message);
 
+  if (err instanceof UnsupportedResponseError) {
+    return {
+      category: "unsupported_response",
+      retry: "not retryable as-is",
+      hint: "Use Procore for downloads. If this was a write, check the record before repeating it.",
+    };
+  }
   if (name === LOCAL_VALIDATION_ERROR) {
     return { category: "local_validation", retry: "not retryable as-is", hint: "Fix the tool arguments; no request was sent to Procore." };
   }

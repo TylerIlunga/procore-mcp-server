@@ -24,6 +24,9 @@ import {
 } from "./purpose-builder.js";
 import { buildVersionSiblingNote } from "./version-sibling-note.js";
 import { trimToWholeSentence } from "./sentence-trim.js";
+import { lifecycleNote } from "./lifecycle-note.js";
+import { CONFIG_BACKED_PARAMS as CONFIG_BACKED } from "../api/request-context.js";
+import { inputKey, requiresInput } from "./endpoint-input.js";
 
 interface ManifestEntry {
   toolName: string;
@@ -48,24 +51,20 @@ interface ManifestEntry {
 
 const DESCRIPTION_MAX = 2048;
 
-/** Identifiers the server can supply itself via procore_set_config. */
-const CONFIG_BACKED = new Set(["company_id", "project_id"]);
-
 export function buildDescription(entry: ManifestEntry): string {
   const resource = deriveResource(entry.summary, entry.path, entry.module);
   const parts: string[] = [];
 
   parts.push(buildPurpose(entry, resource));
 
-  const deprecation = buildDeprecationNotice(entry);
-  if (deprecation) parts.push(deprecation);
+  if (entry.deprecated) parts.push(lifecycleNote(entry));
 
   const usage = buildUsageGuidance(entry, resource);
   if (usage) parts.push(usage);
 
   parts.push(buildBehavior(entry, resource));
 
-  const required = entry.params.filter((p) => p.required).map((p) => p.name);
+  const required = entry.params.filter(requiresInput).map((p) => inputKey(p.name));
   if (required.length > 0) {
     parts.push(`Required parameters: ${required.join(", ")}.`);
   }
@@ -106,14 +105,6 @@ function scopePhrase(path: string): string {
   if (path.includes("/projects/{")) return "in the specified Procore project";
   if (path.includes("/companies/{")) return "for the specified Procore company";
   return "in Procore";
-}
-
-function buildDeprecationNotice(entry: ManifestEntry): string {
-  if (!entry.deprecated) return "";
-  const sunset = entry.sunset
-    ? ` It is scheduled for removal on ${entry.sunset}`
-    : " It may be removed without further notice";
-  return `DEPRECATED: Procore has deprecated this endpoint${entry.deprecatedAt ? ` (as of ${entry.deprecatedAt})` : ""}.${sunset}; prefer a newer version of this resource where one exists, and use procore_search_endpoints to find it.`;
 }
 
 /**

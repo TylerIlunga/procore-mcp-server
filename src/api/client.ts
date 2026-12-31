@@ -1,6 +1,10 @@
 import { getValidAccessToken, getApiBaseUrl } from "../auth/oauth.js";
 import { resolveRequestContext } from "./request-context.js";
 import { assertMethodAllowed } from "./read-only.js";
+import { assertRequestFormat } from "./request-formats.js";
+import { localValidationError } from "./local-validation.js";
+import { normalizePagination, readPagination } from "./pagination.js";
+import { readResponseData, UnsupportedResponseError } from "./response-format.js";
 import type { ProcoreApiResponse, ApiCallOptions } from "./types.js";
 import { getRequestTimeoutMs, isTimeoutError } from "./request-timeout.js";
 import { isRetryable, notRetriedNotice, retryDeadline } from "./retry-policy.js";
@@ -34,19 +38,6 @@ let rateLimitState = {
   resetAt: 0,
 };
 
-function parseLinkHeader(
-  header: string | null
-): { next?: string; total?: string } {
-  if (!header) return {};
-  const result: Record<string, string> = {};
-  const parts = header.split(",");
-  for (const part of parts) {
-    const match = part.match(/<([^>]+)>;\s*rel="(\w+)"/);
-    if (match) result[match[2]] = match[1];
-  }
-  return result;
-}
-
 function substitutePath(
   path: string,
   params?: Record<string, string>
@@ -60,21 +51,20 @@ function substitutePath(
 }
 
 function buildQueryString(
-  params?: Record<string, string | number | boolean>,
+  params?: ApiCallOptions["queryParams"],
   page?: number,
   perPage?: number
 ): string {
   const qs = new URLSearchParams();
   if (params) {
     for (const [key, value] of Object.entries(params)) {
-      if (key.includes("__")) {
-        // Convert filters__field back to filters[field]
-        const parts = key.split("__");
-        const converted = parts[0] + "[" + parts.slice(1).join("][") + "]";
-        qs.set(converted, String(value));
-      } else {
-        qs.set(key, String(value));
+      const [base, ...fields] = key.split("__");
+      const name = base + fields.map((field) => `[${field}]`).join("");
+      const values = Array.isArray(value) ? value : [value];
+      if (!values.length || values.some((v) => !["string", "number", "boolean"].includes(typeof v))) {
+        throw localValidationError("Use a scalar or a nonempty array of scalar query values. Use bracketed keys for nested filters.");
       }
+      for (const item of values) qs.append(name, String(item));
     }
   }
   if (page !== undefined) qs.set("page", String(page));
@@ -110,11 +100,12 @@ export async function procoreApiCall(
   // Build full URL
   const qs = buildQueryString(queryParams, page, perPage);
   const suffix = qs ? (path.includes("?") ? "&" : "?") + qs : "";
-  const url = `${getApiBaseUrl()}${path}${suffix}`;
+  const url = normalizePagination(`${getApiBaseUrl()}${path}${suffix}`);
 
   // Validated on every call (and at startup in src/index.ts): a bad value throws.
   const timeoutMs = getRequestTimeoutMs();
   const verb = method.toUpperCase();
+  assertRequestFormat(verb, url, body);
 
   // Get auth token
   const token = await getValidAccessToken();
@@ -145,10 +136,7 @@ export async function procoreApiCall(
       const res = await fetch(url, {
         method: verb,
         headers,
-        body:
-          body && ["POST", "PUT", "PATCH"].includes(verb)
-            ? JSON.stringify(body)
-            : undefined,
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       });
 
@@ -205,36 +193,12 @@ export async function procoreApiCall(
       }
 
       // Parse response
-      const contentType = res.headers.get("content-type") || "";
-      let data: unknown;
-      if (contentType.includes("application/json")) {
-        data = await res.json();
-      } else {
-        data = await res.text();
-      }
-
-      // Parse pagination from Link header
-      const linkHeader = res.headers.get("Link");
-      const totalHeader = res.headers.get("Total");
-      const perPageHeader = res.headers.get("Per-Page");
-      const links = parseLinkHeader(linkHeader);
-
-      const pagination =
-        linkHeader || totalHeader
-          ? {
-              current_page: page || 1,
-              per_page: perPageHeader
-                ? parseInt(perPageHeader, 10)
-                : perPage || 20,
-              has_next: !!links.next,
-              total: totalHeader ? parseInt(totalHeader, 10) : undefined,
-            }
-          : undefined;
+      const data = await readResponseData(res);
 
       const result: ProcoreApiResponse = {
         status: res.status,
         data,
-        pagination,
+        pagination: readPagination(url, res.headers),
         rate_limit: {
           remaining: rateLimitState.remaining,
           limit: rateLimitState.limit,
@@ -245,6 +209,7 @@ export async function procoreApiCall(
 
       return result;
     } catch (err) {
+      if (err instanceof UnsupportedResponseError) throw err;
       // A timeout is transient, like a dropped connection: same retry rule.
       const timedOut = isTimeoutError(err);
       lastError = timedOut

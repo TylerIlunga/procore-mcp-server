@@ -1,16 +1,34 @@
 import { procoreApiCall } from "../../api/client.js";
-import type { ApiCallOptions } from "../../api/types.js";
+import type { ApiCallOptions, ProcoreApiResponse } from "../../api/types.js";
 import {
   httpErrorResult,
   thrownErrorResult,
   type ToolTextResult,
 } from "../error-hints.js";
 
+/** Only describe pages and sizes established by the request or the response. */
+export function paginationLines(p: NonNullable<ProcoreApiResponse["pagination"]>): string[] {
+  const lines: string[] = [];
+  const values = [];
+  if (p.current_page !== undefined) values.push(`page ${p.current_page}`);
+  if (p.per_page !== undefined) values.push(`${p.per_page} per page`);
+  if (values.length) lines.push(`\nPagination: ${values.join(", ")}`);
+  if (p.total !== undefined) lines.push(`Total items: ${p.total}`);
+  if (p.next_page !== undefined) {
+    lines.push(`Has more pages — call again with page=${p.next_page}`);
+  } else if (p.has_next) {
+    lines.push("More results are available. Check the endpoint's pagination parameters.");
+  } else if (p.has_next === false) {
+    lines.push("No more pages.");
+  }
+  return lines;
+}
+
 export async function handleCallApi(args: {
   method: string;
   path: string;
   path_params?: Record<string, string>;
-  query_params?: Record<string, string | number | boolean>;
+  query_params?: ApiCallOptions["queryParams"];
   body?: Record<string, unknown>;
   company_id?: number;
   page?: number;
@@ -51,20 +69,7 @@ export async function handleCallApi(args: {
     }
 
     // Pagination
-    if (response.pagination) {
-      const p = response.pagination;
-      parts.push(`\nPagination: page ${p.current_page}, ${p.per_page} per page`);
-      if (p.total !== undefined) {
-        parts.push(`Total items: ${p.total}`);
-      }
-      if (p.has_next) {
-        parts.push(
-          `Has more pages — call again with page=${p.current_page + 1}`
-        );
-      } else {
-        parts.push("No more pages.");
-      }
-    }
+    if (response.pagination) parts.push(...paginationLines(response.pagination));
 
     // Rate limit warning
     if (response.rate_limit && response.rate_limit.remaining < 20) {

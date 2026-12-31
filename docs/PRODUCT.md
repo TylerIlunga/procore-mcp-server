@@ -32,7 +32,8 @@ with that user's permissions.
 |---|---|
 | Most Procore endpoints need `company_id`; project endpoints need `project_id` too | Config fallback (`PROCORE_COMPANY_ID`, `procore_set_config`); Procore returns 4xx otherwise |
 | Writes act on live data with the account's permissions | Read-only mode blocks writes in the HTTP client. In read/write mode MCP annotations describe side effects. |
-| Deprecated endpoints keep working until Procore's removal date | Descriptions carry the deprecation notice from the spec |
+| Deprecated operations remain discoverable | Show recorded dates and comparison candidates. Confirm availability with Procore. |
+| Request formats can limit execution | Hide unusable named tools and reject unsupported requests in the shared HTTP client. |
 
 ## Glossary
 
@@ -40,6 +41,6 @@ with that user's permissions.
 |---|---|
 | OAS | Procore's combined OpenAPI spec, the input to the build |
 | Catalog | Generated endpoint index in `data/` |
-| Manifest | `data/tools-manifest.json`, one generated tool per endpoint |
+| Manifest | `data/tools-manifest.json`, candidate named tools before access and format checks |
 | Meta tools | The 7 `procore_*` discovery and execution tools |
 | TDQS | Glama's Tool Definition Quality Score for tool descriptions |

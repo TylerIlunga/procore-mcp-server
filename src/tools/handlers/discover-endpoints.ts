@@ -1,4 +1,6 @@
 import { discoverEndpoints } from "../../catalog/service.js";
+import { lifecycleNote } from "../lifecycle-note.js";
+import { requestFormatWarning } from "../../api/request-formats.js";
 
 export async function handleDiscoverEndpoints(args: {
   category?: string;
@@ -33,15 +35,14 @@ export async function handleDiscoverEndpoints(args: {
       lines.push(
         `- **${e.method}** \`${e.path}\` — ${e.summary} [${e.operationId}]`
       );
+      if (e.deprecated) lines.push(`  ${lifecycleNote(e)}`);
+      const warning = requestFormatWarning(e.method, e.path, e.contentType);
+      if (warning) lines.push(`  ${warning}`);
     }
     lines.push("");
   }
 
-  if (entries.length > 0) {
-    lines.push(
-      "Use procore_get_endpoint_details with an operationId to see full parameter details."
-    );
-  }
+  lines.push("Pass an operationId as operation_id to procore_get_endpoint_details for parameters.");
 
   return lines.join("\n");
 }

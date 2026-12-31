@@ -78,6 +78,11 @@ function check(condition: boolean, message: string): void {
 }
 
 const manifest: Entry[] = JSON.parse(readFileSync(MANIFEST, "utf8"));
+const rfi = manifest.find((e) => e.toolName === "list_rfis");
+const preset = manifest.find((e) => e.toolName === "list_workflow_presets_project");
+check(!!rfi && !buildDescription(rfi).includes("Required parameters: project_id"), "project_id can default from the session");
+check(!!preset && buildDescription(preset).includes("Required parameters: filters__tool_type."),
+  "required parameters must use MCP keys and exclude optional company/project path defaults");
 check(manifest.length > 2500, `manifest holds ${manifest.length} tools; expected > 2500`);
 
 const byToolName = new Map(manifest.map((e) => [e.toolName, e]));

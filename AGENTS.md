@@ -6,8 +6,8 @@ tool-description rules, and release steps. This file is a map, not a copy.
 
 ## Project
 
-**Procore MCP Server**: an MCP server (stdio transport) that exposes the full
-Procore REST API to MCP clients such as Claude Desktop and Claude Code.
+**Procore MCP Server** provides catalog discovery and supported Procore REST
+requests over stdio for MCP clients such as Claude Desktop and Claude Code.
 TypeScript (strict, ES2022, Node16 modules), `@modelcontextprotocol/sdk`, `zod`.
 Single-user OAuth against Procore.
 
@@ -17,13 +17,16 @@ Single-user OAuth against Procore.
 |---|---|
 | `npm run build` | Regenerate the catalog from `specs/combined_OAS.json`, validate it, compile |
 | `npx tsc --noEmit` | Type check |
+| `npx tsc` | Compile a clone with the committed catalog |
+| `npm run catalog:report` | Report sunset dates and tool availability from the local catalog |
 | `npm run validate` | Validate committed catalog artifacts in `data/` |
 | `npm test` | Tool-manifest invariants (`verify-manifest.ts`), meta-tool naming and retired names (`verify-meta-tools.ts`), grants and browser login (`verify-auth.ts`, `verify-oauth-callback.ts`), HTTP client timeout/retry/refresh (`verify-client.ts`), defaults and company routing (`verify-config-fallback.ts`), GET-only enforcement (`verify-read-only.ts`), tool errors and recovery hints (`verify-tool-errors.ts`). All under `scripts/`, mocked, no network |
 | `./scripts/arch-lint.sh` | Enforce the `src/` module dependency direction |
 | `./scripts/quality-scan.sh` | 300-line limit in `src/` and `scripts/`, no stdout writes in server code, secrets |
 | `./scripts/doc-check.sh` | Required docs present, no template placeholders, no broken links |
 
-All of these run in CI (`.github/workflows/verify.yml`, `ci.yml`). The OAS
+The test suite also checks lifecycle warnings, request and response formats, query encoding, pagination and endpoint details.
+CI runs the type check, validation, tests and convention checks (`.github/workflows/verify.yml`, `ci.yml`). The OAS
 spec is gitignored, so CI checks the committed `data/` artifacts and never
 regenerates them.
 

@@ -65,10 +65,13 @@ const rfis = pick("GET", RFIS);
 const WORKFLOWS = "/rest/v2.0/companies/{company_id}/workflows/tools";
 const workflows = pick("GET", WORKFLOWS);
 const projects = pick("GET", "/rest/v1.1/projects");
+const history = pick("GET", "/rest/v2.0/companies/{company_id}/projects/{project_id}/workflows/instances/{id}/history");
+const weather = pick("GET", "/rest/v1.0/projects/{project_id}/weather_logs/conditions");
+const transfer = pick("GET", "/rest/v2.0/companies/{company_id}/projects/{project_id}/materials_mgmt/transfers/{id}/line_items");
 
 const server = new McpServer({ name: "verify-config", version: "0" });
 registerTools(server);
-registerAutoTools(server, [rfis, workflows, projects]);
+registerAutoTools(server, [rfis, workflows, projects, history, weather, transfer]);
 const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
 await server.connect(serverSide);
 const client = new Client({ name: "verify-config", version: "0" });
@@ -128,6 +131,7 @@ try {
     { path_params: { company_id: "22" }, query_params: { company_id: "11" } },
     { path: "/rest/v1.1/projects?company_id=22", company_id: 11 },
     { path: filtered, company_id: 11 },
+    { path: "/rest/v1.1/projects", query_params: { company_id: [11, 22] } },
     { path: "/rest/v1.0/projects", method: "POST", body: { company_id: 22 }, company_id: 11 },
     { path_params: { company_id: "12abc" } },
     { path_params: { company_id: "0" } },
@@ -160,6 +164,28 @@ try {
   await checkCompany("inline company with pagination", "22", () =>
     raw({ path: "/rest/v1.1/projects?company_id=22", page: 2 }), "/projects?company_id=22&page=2");
   await checkCompany("question mark in a filter", "22", () => raw({ path: filtered }), filtered);
+  // A repeated filter must keep the original keys, order and distinct typed values.
+  await checkCompany("repeated raw values", "77", () =>
+    raw({ path: RFIS, query_params: { filters__assignees__: ["person:7", "role:7"] } }),
+    "/rfis?filters%5Bassignees%5D%5B%5D=person%3A7&filters%5Bassignees%5D%5B%5D=role%3A7");
+  await checkCompany("generated filters", "77", () =>
+    client.callTool({ name: rfis.toolName, arguments: { filters__status: "open", sort__direction: "asc" } }),
+    "/rfis?filters%5Bstatus%5D=open&sort%5Bdirection%5D=asc");
+  await checkCompany("generated array", "77", () =>
+    client.callTool({ name: history.toolName, arguments: { id: "8", filters__activity_types__: ["a,b", "c"] } }),
+    "/8/history?filters%5Bactivity_types%5D%5B%5D=a%2Cb&filters%5Bactivity_types%5D%5B%5D=c");
+  await checkCompany("generated pagination", "77", () =>
+    client.callTool({ name: weather.toolName, arguments: { page: 2, per_page: 5 } }),
+    "/conditions?page=2&per_page=5");
+  await checkCompany("generated CSV array", "22", () =>
+    client.callTool({ name: projects.toolName, arguments: { company_id: 22, filters__id: [11, 22] } }),
+    "/projects?company_id=22&filters%5Bid%5D=11%2C22");
+  await checkCompany("generated nested filter", "77", () =>
+    client.callTool({ name: transfer.toolName, arguments: { id: "8", filters__properties: { color: "red" } } }),
+    "/8/line_items?filters%5Bproperties%5D%5Bcolor%5D=red");
+  sent = [];
+  r = await client.callTool({ name: projects.toolName, arguments: { company_id: 22, filters__id: ["a,b"] } });
+  check(r.isError === true && sent.length === 0, "CSV filters must not split an embedded comma into multiple IDs");
   await checkCompany("query scope", "22", () =>
     client.callTool({ name: projects.toolName, arguments: { company_id: 22 } }),
     "/projects?company_id=22"

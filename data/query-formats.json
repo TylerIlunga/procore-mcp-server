@@ -1,0 +1,1242 @@
+{
+  "RestV20CompaniesCompanyIdProjectsProjectIdSubmittalsGet": {
+    "filters[id]": "csv",
+    "filters[anticipated_delivery_date]": "csv",
+    "filters[received_from_id]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[approver_id]": "csv",
+    "filters[current_revision]": "csv",
+    "filters[division]": "csv",
+    "filters[location_id]": "csv",
+    "filters[submittal_manager_id]": "csv",
+    "filters[submittal_package_id]": "csv",
+    "filters[response_id]": "csv",
+    "filters[sent_date]": "csv",
+    "filters[workflow_step]": "csv",
+    "filters[status_id]": "csv",
+    "filters[type]": "csv",
+    "filters[unpackaged]": "csv",
+    "filters[number]": "csv",
+    "filters[has_operation_errors]": "csv",
+    "filters[operation_errors_by_operation_id]": "csv",
+    "filters": "deepObject"
+  },
+  "RestV21CompaniesCompanyIdProjectsProjectIdSpecificationConfigurationGet": {
+    "specification_configuration": "form"
+  },
+  "RestV21CompaniesCompanyIdProjectsProjectIdSpecificationConfigurationPatch": {
+    "specification_configuration": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdFundingSourcesGet": {
+    "include": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdInspectionItemsItemIdSignatureRequestsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdInspectionItemsItemIdEvidenceConfigurationGet": {
+    "filters[id]": "csv"
+  },
+  "RestV20CompaniesCompanyIdFundingSourcesGet": {
+    "include": "csv"
+  },
+  "RestV20CompaniesCompanyIdFundingSourcesIdGet": {
+    "include": "csv"
+  },
+  "RestV20CompaniesCompanyIdFoldersIdGet": {
+    "filters[file_type]": "csv"
+  },
+  "RestV20CompaniesCompanyIdFoldersIdBlockingSummaryGet": {
+    "filters[file_type]": "csv"
+  },
+  "RestV20CompaniesCompanyIdFoldersGet": {
+    "filters[file_type]": "csv"
+  },
+  "RestV20CompaniesCompanyIdFoldersBlockingSummaryGet": {
+    "filters[file_type]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdFoldersIdGet": {
+    "filters[file_type]": "csv",
+    "filters[custom_tag_ids]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdFoldersIdBlockingSummaryGet": {
+    "filters[file_type]": "csv",
+    "filters[custom_tag_ids]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdFoldersBlockingSummaryGet": {
+    "filters[file_type]": "csv",
+    "filters[custom_tag_ids]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdFoldersGet": {
+    "filters[file_type]": "csv",
+    "filters[custom_tag_ids]": "csv"
+  },
+  "RestV20ProjectsProjectIdDocumentsGet": {
+    "filters[file_type]": "csv",
+    "filters[custom_tag_ids]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentsGet": {
+    "filters[file_type]": "csv",
+    "filters[custom_tag_ids]": "csv"
+  },
+  "RestV20CompaniesCompanyIdDocumentsGet": {
+    "filters[file_type]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdWbsCodesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdBudgetViewsBudgetViewIdSummaryRowsGet": {
+    "filters": "nested",
+    "group_by": "nested",
+    "comparison": "form",
+    "column_ids": "csv",
+    "filter_groups": "nested"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdBudgetViewsBudgetViewIdDetailRowsGet": {
+    "filters": "nested",
+    "comparison": "form",
+    "column_ids": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdWbsAttributesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdWbsAttributeItemsGet": {
+    "filters[id]": "csv",
+    "filters[attribute_id]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdAdvancedForecastingsRowsGet": {
+    "filters": "nested"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdActionPlansPlanItemsGet": {
+    "filters[id]": "csv",
+    "filters[plan_section_id]": "csv",
+    "filters[plan_id]": "csv",
+    "filters[status_id]": "csv",
+    "filters[assignee_party_id_or_role_id]": "csv",
+    "filters[attachment_id]": "csv",
+    "filters[drawing_revision_id]": "csv",
+    "filters[file_version_id]": "csv",
+    "filters[plan_test_record_request_id]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[verification_method_id]": "csv",
+    "filters[generic_tool_item_id]": "csv",
+    "filters[form_id]": "csv",
+    "filters[meeting_id]": "csv",
+    "filters[observation_item_id]": "csv",
+    "filters[submittal_log_id]": "csv",
+    "filters[reference_type]": "csv"
+  },
+  "RestV10WorkOrderContractsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10WorkOrderContractsWorkOrderContractIdLineItemsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10WorkOrderContractsWorkOrderContractIdLineItemContractDetailsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdWorkLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsWorkActivitiesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV11ProjectsProjectIdRecycleBinIncidentsWitnessStatementsGet": {
+    "filters[witness_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsWitnessStatementsGet": {
+    "filters[witness_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinIncidentsWitnessStatementsGet": {
+    "filters[witness_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdDailyLogsWeatherLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdWasteLogsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdVisitorLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdUomsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdTradesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdTimesheetsGet": {
+    "filters[custom_fields]": "form"
+  },
+  "RestV10CompaniesCompanyIdTimecardEntriesGet": {
+    "filters[id]": "csv",
+    "filters[party_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdTimecardEntriesGet": {
+    "filters[created_by_id]": "csv",
+    "filters[party_id]": "csv"
+  },
+  "RestV10TaskItemsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[status]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdProjectsProjectIdTaskItemCommentsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdTaskCodesGet": {
+    "filters": "form"
+  },
+  "RestV11ProjectsProjectIdSubmittalsGet": {
+    "filters[id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[required_on_site_date]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[approver_id]": "csv",
+    "filters[division]": "csv",
+    "filters[location_id]": "csv",
+    "filters[submittal_manager_id]": "csv",
+    "filters[submittal_package_id]": "csv",
+    "filters[response_id]": "csv",
+    "filters[status_id]": "csv",
+    "filters[type]": "csv",
+    "filters[number]": "csv",
+    "filters[task_id]": "csv",
+    "filters[anticipated_delivery_date]": "csv"
+  },
+  "RestV11ProjectsProjectIdSubmittalsRecycleBinGet": {
+    "filters[id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[approver_id]": "csv",
+    "filters[division]": "csv",
+    "filters[location_id]": "csv",
+    "filters[submittal_manager_id]": "csv",
+    "filters[submittal_package_id]": "csv",
+    "filters[response_id]": "csv",
+    "filters[status_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10SubmittalAssociatedAttachmentsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdSubmittalsGet": {
+    "filters[id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[approver_id]": "csv",
+    "filters[cost_code_id]": "csv",
+    "filters[division]": "csv",
+    "filters[location_id]": "csv",
+    "filters[submittal_manager_id]": "csv",
+    "filters[number]": "csv",
+    "filters[submittal_package_id]": "csv",
+    "filters[response_id]": "csv",
+    "filters[required_on_site_date]": "csv",
+    "filters[status_id]": "csv",
+    "filters[type]": "csv",
+    "filters[task_id]": "csv",
+    "filters[revision]": "csv",
+    "filters[specification_area_id]": "csv",
+    "filters[anticipated_delivery_date]": "csv"
+  },
+  "RestV10ProjectsProjectIdSubmittalsRecycleBinGet": {
+    "filters[id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[approver_id]": "csv",
+    "filters[division]": "csv",
+    "filters[location_id]": "csv",
+    "filters[submittal_manager_id]": "csv",
+    "filters[submittal_package_id]": "csv",
+    "filters[response_id]": "csv",
+    "filters[status_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10ProjectsProjectIdSubmittalPackagesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10SubmittalLogsGet": {
+    "filters[location_id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[status]": "csv",
+    "filters[submittal_package_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdSpecificationUploadsGet": {
+    "filters[specification_set_id]": "csv"
+  },
+  "RestV10SpecificationSectionsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsSeverityLevelsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdSafetyViolationLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdRfisExportGet": {
+    "table_configuration_for_export": "form"
+  },
+  "RestV10ProjectsProjectIdRfisExportGet": {
+    "table_configuration_for_export": "form"
+  },
+  "RestV10CompaniesCompanyIdChecklistResponsesGet": {
+    "filters[corresponding_status]": "csv"
+  },
+  "RestV11RequisitionsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10RequisitionsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10RequisitionsRequisitionIdChangeOrderItemsGet": {
+    "filters[change_order_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdQuantityLogsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[location_id]": "csv"
+  },
+  "RestV10PurchaseOrderContractsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10PurchaseOrderContractsPurchaseOrderContractIdLineItemsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10PurchaseOrderContractsPurchaseOrderContractIdLineItemContractDetailsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV11PunchItemsGet": {
+    "filters[location_id]": "csv",
+    "filters[category_id]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV11PunchItemsRecycleBinGet": {
+    "filters[category_id]": "csv"
+  },
+  "RestV10PunchItemsGet": {
+    "filters[location_id]": "csv",
+    "filters[category_id]": "csv",
+    "filters[asset_id]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV10PunchItemsRecycleBinGet": {
+    "filters[location_id]": "csv",
+    "filters[category_id]": "csv",
+    "filters[asset_id]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV10PunchItemTypesGet": {
+    "filters[name]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsPropertyDamagesGet": {
+    "filters[responsible_company_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinIncidentsPropertyDamagesGet": {
+    "filters[responsible_company_id]": "csv"
+  },
+  "RestV11ProjectsGet": {
+    "filters[id]": "csv",
+    "filters[custom_fields]": "form"
+  },
+  "RestV10ProjectsGet": {
+    "filters[id]": "csv",
+    "filters[custom_fields]": "form"
+  },
+  "RestV10ProjectsProjectIdUsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdUsersPdfPost": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdPunchItemTemplatesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdPeopleGet": {
+    "filters[vendor_id]": "csv",
+    "filters[trade_id]": "csv",
+    "filters[permission_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdObservationTemplatesBulkUpdatePatch": {
+    "observation_template_ids": "csv"
+  },
+  "RestV10ProjectsProjectIdInspectionTemplatesInspectionTemplateIdItemReferencesGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdPeopleInactiveGet": {
+    "filters[vendor_id]": "csv",
+    "filters[trade_id]": "csv",
+    "filters[permission_template_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdChecklistListTemplatesGet": {
+    "filters[inspection_type_id]": "csv",
+    "filters[response_set_id]": "csv",
+    "filters[trade_ids]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListTemplatesGet": {
+    "filters[inspection_type_id]": "csv",
+    "filters[response_set_id]": "csv",
+    "filters[trade_ids]": "csv"
+  },
+  "RestV10CompaniesCompanyIdUsersUserIdProjectAssignmentsGet": {
+    "filters[name]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplatesGet": {
+    "filters[id]": "csv",
+    "filters[type_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateTestRecordRequestsGet": {
+    "filters[plan_template_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateSectionsGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateReferencesGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanTemplateReferencesGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateReceiversGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanTemplateReceiversGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateItemsGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_section_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateItemAssigneesGet": {
+    "filters[plan_template_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTemplateApproversGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanTemplateApproversGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdProductivityLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10PrimeContractsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10PrimeContractsPrimeContractIdLineItemsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdPrimeChangeOrderBatchesGet": {
+    "filters[status]": "csv",
+    "filters[status][not]": "csv"
+  },
+  "RestV10ProjectsProjectIdRfisPotentialRfiManagersGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10PotentialChangeOrdersPotentialChangeOrderIdLineItemsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10PotentialChangeOrdersGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRfisPotentialAssigneesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdPlanRevisionLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10PrimeContractsPrimeContractIdPaymentApplicationsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ObservationsItemsGet": {
+    "filters[asset_id]": "csv",
+    "filters[assignee_company_id]": "csv",
+    "filters[checklist_list_id]": "csv",
+    "filters[created_by_id]": "csv",
+    "filters[id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[assignee_id]": "csv",
+    "filters[current_assignee_id]": "csv",
+    "filters[custom_fields]": "form",
+    "filters[priority]": "csv",
+    "filters[status]": "csv",
+    "filters[type_id]": "csv",
+    "filters[trade_ids]": "csv"
+  },
+  "RestV10ProjectsProjectIdObservationsResponseLogsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinObservationsItemsGet": {
+    "filters[type_id]": "csv",
+    "filters[trade_ids]": "csv",
+    "filters[assignee_id]": "csv",
+    "filters[current_assignee_id]": "csv",
+    "filters[status]": "csv",
+    "filters[priority]": "csv",
+    "filters[location_id]": "csv",
+    "filters[created_by_id]": "csv",
+    "filters[assignee_company_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsNearMissesGet": {
+    "filters[affected_company_id]": "csv",
+    "filters[affected_party_id]": "csv",
+    "filters[affected_person_id]": "csv",
+    "filters[harm_source_id]": "csv",
+    "filters[work_activity_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinIncidentsNearMissesGet": {
+    "filters[affected_company_id]": "csv",
+    "filters[affected_party_id]": "csv",
+    "filters[affected_person_id]": "csv",
+    "filters[harm_source_id]": "csv",
+    "filters[work_activity_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdManpowerLogsDailyTotalsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdManpowerLogsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdManagedEquipmentGet": {
+    "filters[status]": "csv",
+    "filters[onsite]": "csv",
+    "filters[offsite]": "csv"
+  },
+  "RestV10ProjectsProjectIdManagedEquipmentSearchPost": {
+    "filters[status]": "csv",
+    "filters[onsite]": "csv",
+    "filters[offsite]": "csv"
+  },
+  "RestV10CompaniesCompanyIdManagedEquipmentGet": {
+    "filters[status]": "csv"
+  },
+  "RestV10CompaniesCompanyIdManagedEquipmentQueryPost": {
+    "filters[status]": "csv"
+  },
+  "RestV10ProjectsProjectIdLocationsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdChecklistItemResponseSetsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdChecklistItemResponseSetsResponseSetIdResponsesGet": {
+    "filters[corresponding_status]": "csv"
+  },
+  "RestV10ProjectsProjectIdInspectionLogsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[location_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdInspectionsInspectionIdItemReferencesGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsInjuriesGet": {
+    "filters[affected_company_id]": "csv",
+    "filters[affected_party_id]": "csv",
+    "filters[affected_person_id]": "csv",
+    "filters[harm_source_id]": "csv",
+    "filters[work_activity_id]": "csv",
+    "filters[affected_body_part]": "csv",
+    "filters[body_part_id]": "csv",
+    "filters[filing_type]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinIncidentsInjuriesGet": {
+    "filters[affected_company_id]": "csv",
+    "filters[affected_party_id]": "csv",
+    "filters[affected_person_id]": "csv",
+    "filters[harm_source_id]": "csv",
+    "filters[work_activity_id]": "csv",
+    "filters[affected_body_part]": "csv",
+    "filters[affliction_type_id]": "csv",
+    "filters[filing_type]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsGet": {
+    "filters[id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[status]": "csv",
+    "filters[contributing_behavior_id]": "csv",
+    "filters[contributing_condition_id]": "csv",
+    "filters[hazard_id]": "csv",
+    "filters[with_record_types]": "csv",
+    "filters[custom_status_id]": "csv",
+    "filters[type_id]": "csv",
+    "filters[assignee_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinIncidentsGet": {
+    "filters[id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[status]": "csv",
+    "filters[contributing_behavior_id]": "csv",
+    "filters[contributing_condition_id]": "csv",
+    "filters[hazard_id]": "csv",
+    "filters[with_record_types]": "csv"
+  },
+  "RestV10ImagesGet": {
+    "filters[location_id]": "csv",
+    "filters[trade_ids]": "csv",
+    "filters[uploader_id]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdHazardsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsHarmSourcesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdGpsPositionsGet": {
+    "filters[id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdFormsGet": {
+    "filters[id]": "csv",
+    "filters[created_by_id]": "csv",
+    "filters[form_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdFormsGet": {
+    "filters[id]": "csv",
+    "filters[created_by_id]": "csv",
+    "filters[form_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinFormsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdFormTemplatesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdFormTemplatesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinFormTemplatesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsInjuryFilingTypesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdProjectsProjectIdEquipmentTimecardEntriesGet": {
+    "filters[equipment_id]": "csv",
+    "filters[timesheet_id]": "csv",
+    "filters[wbs_code_id]": "csv",
+    "filters[party_id]": "csv",
+    "filters[timesheet_group_id]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsEnvironmentalsGet": {
+    "filters[environmental_type_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinIncidentsEnvironmentalsGet": {
+    "filters[environmental_type_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsEnvironmentalTypesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDumpsterLogsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDrawingRevisionsGet": {
+    "id": "csv",
+    "filters[ids]": "csv"
+  },
+  "RestV11ProjectsProjectIdDrawingDisciplinesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV11ProjectsProjectIdDrawingAreasGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdDocumentsGet": {
+    "filters[id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDocumentsGet": {
+    "filters[id]": "csv",
+    "filters[created_by_id]": "csv",
+    "filters[custom_tag_ids]": "csv",
+    "filters[custom_fields]": "form"
+  },
+  "RestV10CompaniesCompanyIdDistributionGroupsGet": {
+    "with_domain_users": "form"
+  },
+  "RestV11ProjectsProjectIdDirectCostsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDirectCostsLineItemsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDirectCostsDirectCostIdLineItemsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDirectCostsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDeliveryLogsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDelayLogsGet": {
+    "filters[created_by_id]": "csv",
+    "filters[location_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdDailyLogsCountGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdDailyLogsCountsGet": {
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdCrewsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdCrewsIdsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdCorrespondenceTypeItemsGet": {
+    "filters[id]": "csv",
+    "filters[login_information_id]": "csv",
+    "filters[status]": "csv",
+    "filters[generic_tool_id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdCorrespondenceTypesDefaultsGet": {
+    "filters[generic_tool_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdGenericToolsGenericToolIdGenericToolItemsGet": {
+    "filters[id]": "csv",
+    "filters[login_information_id]": "csv",
+    "filters[status]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10CoordinationIssuesExportGet": {
+    "column_state": "nested"
+  },
+  "RestV10CoordinationIssueActivitiesFeedGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CoordinationIssueActivitiesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdContributingConditionsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdContributingBehaviorsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV13CompaniesCompanyIdUsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV13UsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV12CompaniesCompanyIdUsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV12UsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV11CompaniesCompanyIdUsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV11UsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdUsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10UsersGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdScheduleResourcesGet": {
+    "filters[name]": "csv"
+  },
+  "RestV10CompaniesCompanyIdPeopleGet": {
+    "filters[vendor_id]": "csv",
+    "filters[trade_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdObservationTemplatesBulkUpdatePatch": {
+    "observation_template_ids": "csv"
+  },
+  "RestV10CompaniesCompanyIdInspectionTemplatesInspectionTemplateIdItemReferencesGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdPeopleInactiveGet": {
+    "filters[vendor_id]": "csv",
+    "filters[trade_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdChecklistListTemplatesGet": {
+    "filters[id]": "csv",
+    "filters[inspection_type_id]": "csv",
+    "filters[response_set_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansPlanTypesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV11CompaniesCompanyIdActionPlansPlanTemplatesGet": {
+    "filters[id]": "csv",
+    "filters[plan_type_id]": "csv"
+  },
+  "RestV11CompaniesCompanyIdRecycleBinActionPlansPlanTemplatesGet": {
+    "filters[deleted_by_id]": "csv",
+    "filters[id]": "csv",
+    "filters[type_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansPlanTemplatesGet": {
+    "filters[id]": "csv",
+    "filters[plan_type_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinActionPlansPlanTemplatesGet": {
+    "filters[deleted_by_id]": "csv",
+    "filters[id]": "csv",
+    "filters[type_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansPlanTemplateTestRecordRequestsGet": {
+    "filters[plan_template_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinActionPlansPlanTemplateTestRecordRequestsGet": {
+    "filters[type]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinActionPlansPlanTemplateSectionsGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansPlanTemplateReferencesGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinActionPlansPlanTemplateReferencesGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansPlanTemplateItemsGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_section_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinActionPlansPlanTemplateItemsGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_section_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansPlanTemplateItemAssigneesGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdRecycleBinActionPlansPlanTemplateItemAssigneesGet": {
+    "filters[id]": "csv",
+    "filters[plan_template_item_id]": "csv",
+    "filters[plan_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdCommitmentChangeOrderBatchesGet": {
+    "filters[status]": "csv",
+    "filters[status][not]": "csv"
+  },
+  "RestV10ChecklistListsGet": {
+    "filters[inspection_type_id]": "csv",
+    "filters[point_of_contact_id]": "csv",
+    "filters[inspector_id]": "csv",
+    "filters[list_template_id]": "csv",
+    "filters[spec_section_id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[status]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListsGet": {
+    "filters[id]": "csv",
+    "filters[inspection_type_id]": "csv",
+    "filters[inspector_id]": "csv",
+    "filters[template_id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[point_of_contact_id]": "csv",
+    "filters[spec_section_id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[closed_by_id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListsGroupedIndexGet": {
+    "filters[id]": "csv",
+    "filters[inspection_type_id]": "csv",
+    "filters[inspector_id]": "csv",
+    "filters[list_template_id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[point_of_contact_id]": "csv",
+    "filters[spec_section_id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[closed_by_id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinChecklistListsGroupedIndexGet": {
+    "filters[id]": "csv",
+    "filters[inspection_type_id]": "csv",
+    "filters[inspector_id]": "csv",
+    "filters[list_template_id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[point_of_contact_id]": "csv",
+    "filters[spec_section_id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[closed_by_id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinChecklistListsGet": {
+    "filters[id]": "csv",
+    "filters[inspection_type_id]": "csv",
+    "filters[inspector_id]": "csv",
+    "filters[template_id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[point_of_contact_id]": "csv",
+    "filters[spec_section_id]": "csv",
+    "filters[responsible_contractor_id]": "csv",
+    "filters[closed_by_id]": "csv",
+    "filters[created_by_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdRecycleBinChecklistListSectionsGet": {
+    "filters[id]": "csv",
+    "filters[list_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListSectionsGet": {
+    "filters[id]": "csv",
+    "filters[list_id]": "csv"
+  },
+  "RestV11ProjectsProjectIdChecklistListItemsGet": {
+    "filters[id]": "csv",
+    "filters[section_id]": "csv",
+    "filters[list_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListItemsGet": {
+    "filters[id]": "csv",
+    "filters[section_id]": "csv",
+    "filters[list_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListItemObservationsGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListItemAttachmentsGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinChecklistListItemAttachmentsGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdChecklistListItemCommentsGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinChecklistListItemCommentsGet": {
+    "filters[id]": "csv",
+    "filters[item_id]": "csv"
+  },
+  "RestV10ChangeOrderRequestsGet": {
+    "filters[id]": "csv",
+    "filters[status]": "csv",
+    "filters[not_status]": "csv"
+  },
+  "RestV10ChangeOrderPackagesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ChangeEventsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BudgetViewsBudgetViewIdSummaryRowsGet": {
+    "biller[]": "csv",
+    "cost_code_id[]": "csv",
+    "cost_code_name[]": "csv",
+    "root_cost_code_id[]": "csv",
+    "root_cost_code_name[]": "csv",
+    "category_id[]": "csv",
+    "budget_line_item_id[]": "csv"
+  },
+  "RestV10BudgetViewSnapshotsBudgetViewSnapshotIdSummaryRowsGet": {
+    "biller[]": "csv",
+    "cost_code_id[]": "csv",
+    "cost_code_name[]": "csv",
+    "root_cost_code_id[]": "csv",
+    "root_cost_code_name[]": "csv",
+    "category_id[]": "csv",
+    "budget_line_item_id[]": "csv"
+  },
+  "RestV10BudgetViewSnapshotsBudgetViewSnapshotIdDetailRowsGet": {
+    "biller[]": "csv",
+    "cost_code_id[]": "csv",
+    "cost_code_name[]": "csv",
+    "root_cost_code_id[]": "csv",
+    "root_cost_code_name[]": "csv",
+    "category_id[]": "csv",
+    "budget_line_item_id[]": "csv"
+  },
+  "RestV10BudgetViewsBudgetViewIdDetailRowsGet": {
+    "biller[]": "csv",
+    "cost_code_id[]": "csv",
+    "cost_code_name[]": "csv",
+    "root_cost_code_id[]": "csv",
+    "root_cost_code_name[]": "csv",
+    "category_id[]": "csv",
+    "budget_line_item_id[]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsBodyPartsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimViewFoldersGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimPropertyFilesIdPropertiesGet": {
+    "filters[object_id]": "csv",
+    "filters[category]": "csv",
+    "filters[name]": "csv",
+    "filters[value]": "csv"
+  },
+  "RestV10BimPropertyFilesIdObjectsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimPlansGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimModelsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimModelRevisionsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimModelRevisionViewpointsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimModelRevisionsIdPropertiesGet": {
+    "filters[object_id]": "csv",
+    "filters[category]": "csv",
+    "filters[name]": "csv",
+    "filters[value]": "csv"
+  },
+  "RestV10BimModelRevisionPlansGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimModelRevisionsIdObjectsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimLevelsGet": {
+    "filters[id]": "csv",
+    "filters[location_id]": "csv"
+  },
+  "RestV10BimFilesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10BimFileExtractionsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdBillingPeriodsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdBidContactsGet": {
+    "filters[vendor_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdIncidentsAlertsGet": {
+    "filters[id]": "csv",
+    "filters[incident_id]": "csv",
+    "filters[injury_id]": "csv",
+    "filters[recipient_id]": "csv",
+    "filters[severity_level_id]": "csv",
+    "filters[triggered_by_id]": "csv",
+    "filters[filing_type_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsAfflictionTypesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActualProductionQuantitiesGet": {
+    "filters[location_id]": "csv",
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActualProductionQuantitiesIdsGet": {
+    "filters[location_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdIncidentsActionTypesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlansGet": {
+    "filters[approver_id]": "csv",
+    "filters[custom_fields]": "form",
+    "filters[number]": "csv",
+    "filters[receiver_id]": "csv",
+    "filters[id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[manager_id]": "csv",
+    "filters[plan_type_id]": "csv",
+    "filters[company_template_id]": "csv",
+    "filters[project_template_id]": "csv",
+    "filters[template_id]": "csv",
+    "filters[root_template_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlansGet": {
+    "filters[approver_id]": "csv",
+    "filters[custom_fields]": "form",
+    "filters[number]": "csv",
+    "filters[receiver_id]": "csv",
+    "filters[deleted_by_id]": "csv",
+    "filters[id]": "csv",
+    "filters[location_id]": "csv",
+    "filters[manager_id]": "csv",
+    "filters[plan_type_id]": "csv",
+    "filters[company_template_id]": "csv",
+    "filters[project_template_id]": "csv",
+    "filters[template_id]": "csv",
+    "filters[root_template_id]": "csv"
+  },
+  "RestV10CompaniesCompanyIdActionPlansVerificationMethodsGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTestRecordsGet": {
+    "filters[plan_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv",
+    "filters[plan_test_record_request_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanTestRecordsGet": {
+    "filters[plan_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv",
+    "filters[plan_test_record_request_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanTestRecordRequestsGet": {
+    "filters[plan_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanTestRecordRequestsGet": {
+    "filters[plan_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv",
+    "filters[type]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanSectionsGet": {
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanSectionsGet": {
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanReferencesGet": {
+    "filters[id]": "csv",
+    "filters[plan_item_id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanReferencesGet": {
+    "filters[id]": "csv",
+    "filters[plan_item_id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanReceiversGet": {
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPartiesGet": {
+    "filters[id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanItemsGet": {
+    "filters[id]": "csv",
+    "filters[plan_section_id]": "csv",
+    "filters[plan_id]": "csv",
+    "filters[assignee_party_id_or_role_id]": "csv",
+    "filters[attachment_id]": "csv",
+    "filters[drawing_revision_id]": "csv",
+    "filters[file_version_id]": "csv",
+    "filters[plan_test_record_request_id]": "csv",
+    "filters[specification_section_id]": "csv",
+    "filters[verification_method_id]": "csv",
+    "filters[generic_tool_item_id]": "csv",
+    "filters[form_id]": "csv",
+    "filters[meeting_id]": "csv",
+    "filters[observation_item_id]": "csv",
+    "filters[submittal_log_id]": "csv",
+    "filters[reference_type]": "csv",
+    "filters[status_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanItemsGet": {
+    "filters[id]": "csv",
+    "filters[plan_section_id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanItemAssigneesGet": {
+    "filters[plan_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdRecycleBinActionPlansPlanItemAssigneesGet": {
+    "filters[plan_item_id]": "csv",
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdActionPlansPlanApproversGet": {
+    "filters[id]": "csv",
+    "filters[plan_id]": "csv"
+  },
+  "RestV10ProjectsProjectIdAccidentLogsGet": {
+    "filters[location_id]": "csv"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementSavedViewsGet": {
+    "filters": "form"
+  },
+  "RestV21CompaniesCompanyIdProjectsProjectIdDocumentManagementFieldsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementFieldsGet": {
+    "filters": "form"
+  },
+  "RestV21CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentUploadsGet": {
+    "filters": "form"
+  },
+  "RestV21CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentUploadsRecycledUploadsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentUploadsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentUploadsRecycledUploadsGet": {
+    "filters": "form"
+  },
+  "RestV22CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentRevisionsGet": {
+    "filters": "form"
+  },
+  "RestV21CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentRevisionsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentRevisionsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentRevisionsRecycledRevisionsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdDocumentManagementDocumentCollectionsGet": {
+    "filters": "form"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdMaterialsMgmtTransfersIdLineItemsGet": {
+    "filters[properties]": "deepObject"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdMaterialsMgmtMaterialRequirementsIdLineItemsGet": {
+    "filters[properties]": "deepObject"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdMaterialsMgmtMaterialRequirementsGet": {
+    "filters[properties]": "deepObject"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdMaterialsMgmtMaterialRequirementsLineItemsGet": {
+    "filters[properties]": "deepObject"
+  },
+  "RestV20CompaniesCompanyIdProjectsProjectIdMaterialsMgmtInterProjectTransfersIdLineItemsGet": {
+    "filters[properties]": "deepObject"
+  }
+}

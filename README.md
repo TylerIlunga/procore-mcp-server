@@ -12,14 +12,14 @@ Works with **Claude Desktop**, **Claude Code**, and any MCP-compatible client.
 
 ## What it does
 
-A build-time parser converts Procore's OpenAPI spec into a compact catalog, then auto-generates individual MCP tools for every API operation. At runtime, 7 meta-tools let the AI discover and call any Procore endpoint:
+Seven meta tools let an assistant search the bundled Procore API catalog and make supported requests. Discovery includes deprecated endpoints and operations that need a different client. Check the warnings in `procore_get_endpoint_details` before making a call.
 
 | Tool | Purpose |
 |------|---------|
 | `procore_discover_categories` | List API categories with endpoint counts |
 | `procore_discover_endpoints` | List endpoints in a category |
 | `procore_search_endpoints` | Full-text search across all endpoints |
-| `procore_get_endpoint_details` | Get full parameter schema for an endpoint |
+| `procore_get_endpoint_details` | Inspect catalog parameters, format warnings and response summaries |
 | `procore_call_api` | Execute a Procore API request within the configured access mode |
 | `procore_get_config` | Show API access mode, company, project and auth status |
 | `procore_set_config` | Set runtime config (company_id, project_id) |
@@ -45,10 +45,11 @@ A build-time parser converts Procore's OpenAPI spec into a compact catalog, then
 ```bash
 git clone https://github.com/TylerIlunga/procore-mcp-server.git
 cd procore-mcp-server
-npm install
+npm ci
+npx tsc
 ```
 
-Copy the example env file and fill in your credentials:
+This compiles the server to `dist/src/index.js` using the catalog in the repository. No OpenAPI download is needed. Copy the example environment file and fill in your credentials.
 
 ```bash
 cp .env.example .env
@@ -121,9 +122,7 @@ granted in the company it is installed in, not any individual user's. The defaul
 ### Tool modes
 
 By default the server exposes **7 meta tools**, including `procore_call_api`.
-Registering a dedicated tool
-per endpoint instead emits roughly 4.7 MB (~1.2M tokens) of tool definitions —
-more than any current model's context window — so that surface is opt-in:
+To also register thousands of dedicated tools for supported operations, opt in with the following setting. Check your client's tool and context limits first.
 
 ```env
 PROCORE_TOOL_MODE=all
@@ -132,13 +131,7 @@ PROCORE_TOOL_MODE=all
 Both modes respect `PROCORE_READ_ONLY`. If you switch to `all` and are migrating from before v2.0.0, see
 `data/tool-renames.json` for the old -> new tool name map.
 
-You'll need Procore's OpenAPI spec file placed at `specs/combined_OAS.json`. This file is not included in the repo due to its size (~64MB). Download it from the [Procore Developer Portal](https://developers.procore.com/) while signed in; there is no public download URL. You only need it to regenerate the catalog: the generated `data/` files are committed, so `npm start` works without it.
-
-Build the catalog and compile TypeScript:
-
-```bash
-npm run build
-```
+### Sign in and start
 
 For user login, run the following command and finish sign-in in the browser window
 it opens. The server checks a single-use OAuth state value before exchanging the
@@ -153,6 +146,15 @@ Start the server:
 ```bash
 npm start
 ```
+
+### Supported requests
+
+- Send a JSON object with POST, PUT or PATCH. The server rejects multipart-only uploads, merge patch, top-level array bodies, and GET or DELETE bodies. For endpoints that accept both JSON and multipart, verify the JSON fields in Procore's reference. The two schemas can differ.
+- The default seven tools remain available. In `all` mode, 200 of the 3,151 named tools in this snapshot are omitted because their request formats or inputs cannot be represented reliably. Check `npm run catalog:report` for the affected names and which requests can still use `procore_call_api`.
+- For `procore_call_api`, pass an array to repeat a query key or a single string for comma-separated values. For example, `{"filters__id":[11,22]}` sends two `filters[id]` parameters. Check the endpoint details for the required encoding. Named tools use the catalog's array settings.
+- The server reads JSON and text. Download binary files through Procore. If a write returned an unsupported response, check the record before repeating it.
+- Page hints use the actual query and response headers. If Procore supplies a next-page link, the server uses its page number when present. It avoids guessing a page number for cursor-based links.
+- Search and discovery show recorded deprecations, sunset dates and newer versions of the same route when available. Check current availability and compare parameters before switching. The server never automatically substitutes another API version.
 
 ## Claude Desktop configuration
 
@@ -194,6 +196,12 @@ Add to `.mcp.json` in your project root:
 }
 ```
 
+## Maintaining the catalog
+
+Run `npm run catalog:report` for current UTC counts, upcoming sunsets and named tools omitted from registration. To reproduce a review, supply a date such as `npm run catalog:report -- 2026-12-30`.
+
+Only maintainers regenerating the catalog need the OpenAPI export. Place your authorized export at `specs/combined_OAS.json`, run `npm run build` and review the generated changes and [quality checks](docs/QUALITY.md). The source export stays outside Git.
+
 ## Project structure
 
 ```
@@ -207,19 +215,15 @@ scripts/
   generate-tools-manifest.ts   Generate per-endpoint MCP tools
   catalog/, manifest/          Rules behind the two generators
   validate-catalog.ts          Validate catalog integrity
-data/         Build output (committed): catalog.json, endpoint details, tools manifest
+data/         Committed catalog, endpoint details, format indexes and tools manifest
 specs/        Source OAS file (gitignored — too large for the repo)
 ```
 
 ## How it works
 
-1. **Build time**: `scripts/generate-catalog.ts` parses the ~64MB Procore OpenAPI spec (3,391 operations as of 2026-11-21) and produces a compact `data/catalog.json` plus individual endpoint detail files in `data/endpoint-details/`. `scripts/generate-tools-manifest.ts` then generates a tools manifest with one named MCP tool per API operation — 3,151 in total, after collapsing older-version duplicates of the same path.
-
-   Each generated tool carries a structured description covering what it acts on, when to reach for it, which parent ids to resolve first, what it returns, and how it fails. Endpoints Procore has deprecated are registered with their sunset date in the description and a `(Deprecated)` title. The interactive `/oauth/*` endpoints are not registered as tools — `npm run auth` owns that flow — but remain reachable through `procore_call_api`.
-
-2. **Auth**: Run `npm run auth` once to complete the OAuth flow in your browser. Tokens are saved to `~/.procore-mcp/tokens.json` and auto-refresh when expired.
-
-3. **Runtime**: The MCP server loads the catalog and registers the 7 meta tools plus eligible per-endpoint tools when `PROCORE_TOOL_MODE=all`. Before an API request, it checks the HTTP method and company context. It then adds auth headers, handles rate limits and pagination, and returns the response.
+1. **Build time.** The November 2026 snapshot contains 3,391 operations. The manifest contains 3,151 entries after version deduplication and OAuth exclusions. The server omits named tools with unsupported request formats or required inputs it cannot represent.
+2. **Authentication.** Browser login stores tokens at `~/.procore-mcp/tokens.json` by default. Service-account tokens stay in memory.
+3. **Runtime.** The server checks the method, company context and request format before an API call. It adds authentication headers, handles rate limits and pagination, and returns the response.
 
 ## License
 

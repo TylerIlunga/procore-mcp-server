@@ -1,6 +1,7 @@
 /**
  * Generates the endpoint catalog from the Procore OAS.
- * Output: data/catalog.json, data/categories.json, data/endpoint-details/*.json
+ * Output in data/: catalog.json, categories.json, request-formats.json, query-formats.json,
+ * endpoint-details/*.json
  *
  * The rules live in scripts/catalog/: collection detection (collection.ts),
  * typo repair (typo-fixes.ts), parameter and request-body extraction
@@ -20,6 +21,9 @@ import {
   collectParams,
   hasPaginationParams,
   requestBodyOf,
+  requestFormatOf,
+  queryFormatsOf,
+  type QueryFormat,
 } from "./catalog/operation-params.js";
 import {
   buildEndpointDetail,
@@ -56,6 +60,8 @@ function main() {
   mkdirSync(DETAILS_DIR, { recursive: true });
 
   const catalog: CatalogEntry[] = [];
+  const requestFormats: Record<string, string> = {};
+  const queryFormats: Record<string, Record<string, QueryFormat>> = {};
   const categoryMap: CategoryMap = {};
   let operationCount = 0;
 
@@ -108,6 +114,10 @@ function main() {
         sunset: operation["x-sunset"],
       };
       catalog.push(entry);
+      const format = requestFormatOf(entry.method, operation);
+      if (format) requestFormats[`${entry.method} ${path}`] = format;
+      const query = queryFormatsOf(dedupedParams);
+      if (Object.keys(query).length) queryFormats[entry.operationId] = query;
 
       addToCategoryIndex(categoryMap, category, module, tag);
 
@@ -124,6 +134,14 @@ function main() {
   writeFileSync(
     join(DATA_DIR, "catalog.json"),
     JSON.stringify(catalog)
+  );
+  writeFileSync(
+    join(DATA_DIR, "request-formats.json"),
+    JSON.stringify(requestFormats, null, 2) + "\n"
+  );
+  writeFileSync(
+    join(DATA_DIR, "query-formats.json"),
+    JSON.stringify(queryFormats, null, 2) + "\n"
   );
 
   // Write categories index

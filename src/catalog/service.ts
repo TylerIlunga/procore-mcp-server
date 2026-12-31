@@ -5,6 +5,7 @@ import {
   findByOperationId,
 } from "./repository.js";
 import type { CatalogEntry, CategoryIndex, EndpointDetail } from "./types.js";
+import { compareLifecycle, utcDay } from "./lifecycle.js";
 
 export function getCategories(): CategoryIndex {
   return loadCategories();
@@ -45,12 +46,17 @@ export function discoverEndpoints(options: {
     });
   }
 
-  return entries;
+  const asOf = utcDay();
+  // An unfiltered discovery points at the cache. Sort a copy.
+  return [...entries].sort((a, b) => compareLifecycle(a, b, asOf));
 }
 
 export function searchEndpoints(query: string): CatalogEntry[] {
   const catalog = loadCatalog();
-  const terms = query.toLowerCase().split(/\s+/);
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return [];
+  const terms = normalized.split(/\s+/);
+  const asOf = utcDay();
 
   // Score each entry
   const scored = catalog.map((entry) => {
@@ -59,21 +65,29 @@ export function searchEndpoints(query: string): CatalogEntry[] {
     const pathLower = entry.path.toLowerCase();
 
     let score = 0;
+    let complete = true;
     for (const term of terms) {
+      const previous = score;
       if (summaryLower.includes(term)) score += 10;
       if (tagLower.includes(term)) score += 5;
       if (pathLower.includes(term)) score += 3;
+      if (score === previous) complete = false;
     }
 
     // Boost exact matches
-    if (summaryLower === query.toLowerCase()) score += 50;
+    if (summaryLower === normalized) score += 50;
 
-    return { entry, score };
+    return { entry, score, complete };
   });
 
   return scored
     .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score)
+    // Keep an exact deprecated title visible ahead of unrelated partial matches.
+    .sort((a, b) =>
+      Number(b.complete) - Number(a.complete) ||
+      compareLifecycle(a.entry, b.entry, asOf) ||
+      b.score - a.score
+    )
     .slice(0, 50)
     .map((s) => s.entry);
 }
