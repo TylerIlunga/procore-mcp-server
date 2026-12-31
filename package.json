@@ -1,6 +1,6 @@
 {
   "name": "procore-mcp-server",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "description": "Community MCP server for Procore REST API discovery and supported JSON requests",
   "author": "Tyler Ilunga",
   "license": "MIT",
@@ -21,7 +21,22 @@
     "node": ">=20"
   },
   "main": "dist/src/index.js",
+  "bin": {
+    "procore-mcp-server": "dist/src/cli.js"
+  },
+  "files": [
+    "dist/src/**/*.js",
+    "data/catalog.json",
+    "data/categories.json",
+    "data/tools-manifest.json",
+    "data/request-formats.json",
+    "data/query-formats.json",
+    "data/endpoint-details/*.json",
+    "data/tool-renames-v2.4.0-to-v3.0.0.json"
+  ],
   "scripts": {
+    "prepack": "tsc",
+    "test:package": "tsx scripts/verify-package.ts",
     "generate": "tsx scripts/generate-catalog.ts && tsx scripts/generate-tools-manifest.ts",
     "validate": "tsx scripts/validate-catalog.ts",
     "catalog:report": "tsx scripts/catalog-report.ts",

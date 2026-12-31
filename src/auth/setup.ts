@@ -1,31 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from "http";
 import { createAuthorizationFlow } from "./authorization-flow.js";
 import { getAuthBaseUrl, getApiBaseUrl, getEnvironment } from "./oauth.js";
-import { readFileSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
-
-// Load .env manually (no dotenv dependency)
-function loadEnv(): void {
-  const __dir = dirname(fileURLToPath(import.meta.url));
-  const envPath = join(__dir, "..", "..", ".env");
-  try {
-    const content = readFileSync(envPath, "utf8");
-    for (const line of content.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eqIdx = trimmed.indexOf("=");
-      if (eqIdx < 0) continue;
-      const key = trimmed.slice(0, eqIdx).trim();
-      const value = trimmed.slice(eqIdx + 1).trim();
-      if (!process.env[key]) {
-        process.env[key] = value;
-      }
-    }
-  } catch {
-    // .env file not found, rely on existing env vars
-  }
-}
+import { loadEnv } from "./env.js";
 
 // Procore only allows http://localhost as non-HTTPS redirect URI
 // We listen on port 80 (requires no special perms on modern macOS)
@@ -51,7 +27,7 @@ async function main(): Promise<void> {
   if (!clientId || !clientSecret) {
     console.error(
       "Missing PROCORE_CLIENT_ID and/or PROCORE_CLIENT_SECRET.\n" +
-        "Copy .env.example to .env and fill in your Procore OAuth credentials."
+        "Set both variables in your environment or in the source checkout's .env file."
     );
     process.exit(1);
   }
@@ -84,7 +60,7 @@ async function main(): Promise<void> {
           : "Could not exchange the authorization code or save tokens.";
         res.writeHead(denied ? 400 : 500, { "Content-Type": "text/plain" });
         res.end(message);
-        console.error(`${message} Run npm run auth to try again.`);
+        console.error(`${message} Retry with procore-mcp-server auth or npm run auth in a source checkout.`);
         shutdown(1);
         return;
       }
@@ -106,7 +82,7 @@ async function main(): Promise<void> {
         }
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end(SUCCESS_HTML);
-        console.log("Tokens saved. Start the MCP server with npm start.");
+        console.log("Tokens saved. Start procore-mcp-server or run npm start in a source checkout.");
         shutdown(0);
         return;
       }
@@ -149,8 +125,7 @@ h1{margin:0 0 .5rem}p{color:#999;margin:0}</style></head>
     if (err.code === "EACCES") {
       console.error(
         `\nPort ${PORT} requires elevated permissions.\n` +
-          "Run with: sudo npm run auth\n" +
-          "Or run: sudo tsx src/auth/setup.ts"
+          "Ask your administrator to allow the localhost OAuth callback on this port."
       );
       process.exit(1);
     }

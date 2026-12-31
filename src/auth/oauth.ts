@@ -205,7 +205,7 @@ async function rotateUserTokens(): Promise<TokenData> {
   const current = readTokens();
   if (!current) {
     throw new Error(
-      "No tokens found. Run 'npm run auth' to authenticate with Procore."
+      "No tokens found. Run 'npm run auth' from source or 'procore-mcp-server auth' after installation."
     );
   }
 
@@ -228,7 +228,7 @@ async function rotateUserTokens(): Promise<TokenData> {
     const text = await res.text();
     if (res.status === 401 || res.status === 400) {
       throw new Error(
-        `Token refresh failed — re-authentication required. Run 'npm run auth' to re-authenticate.\nDetails: ${text}`
+        `Token refresh failed. Run 'npm run auth' from source or 'procore-mcp-server auth' after installation.\nDetails: ${text}`
       );
     }
     throw new Error(`Token refresh failed (${res.status}): ${text}`);
@@ -253,7 +253,7 @@ export async function getValidAccessToken(): Promise<string> {
   let tokens = readTokens();
   if (!tokens) {
     throw new Error(
-      "No Procore tokens found. Run 'npm run auth' to authenticate."
+      "No Procore tokens found. Run 'npm run auth' from source or 'procore-mcp-server auth' after installation."
     );
   }
 

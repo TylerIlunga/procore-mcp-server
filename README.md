@@ -42,6 +42,27 @@ Seven meta tools let an assistant search the bundled Procore API catalog and mak
 
 ## Setup
 
+### Install the release package
+
+Download `procore-mcp-server-3.0.0.tgz` from the [v3.0.0 release](https://github.com/TylerIlunga/procore-mcp-server/releases/tag/v3.0.0).
+From the download directory, run the following command.
+
+```bash
+npm install --global ./procore-mcp-server-3.0.0.tgz
+procore-mcp-server --version
+```
+
+Set `PROCORE_CLIENT_ID`, `PROCORE_CLIENT_SECRET` and `PROCORE_ENV` in your shell
+and your MCP client's server environment. Start with `PROCORE_ENV=sandbox` and
+`PROCORE_READ_ONLY=true`. Keep credentials out of command arguments and source control.
+For browser login, run `procore-mcp-server auth` once. Service accounts skip this step.
+
+Set the MCP client's command to `procore-mcp-server` with no arguments. Use the
+full path to the executable if the client cannot find it. The package includes
+the compiled server and catalog. The `npm run` commands below are for source checkouts.
+
+### Install from source
+
 ```bash
 git clone https://github.com/TylerIlunga/procore-mcp-server.git
 cd procore-mcp-server
@@ -130,6 +151,11 @@ PROCORE_TOOL_MODE=all
 
 Both modes respect `PROCORE_READ_ONLY`. If you switch to `all` and are migrating from before v2.0.0, see
 `data/tool-renames.json` for the old -> new tool name map.
+
+**Upgrading from v2.4.0** — The seven default tools are unchanged. In `all`
+mode, check saved tool names against the [v3 migration map](https://github.com/TylerIlunga/procore-mcp-server/blob/v3.0.0/data/tool-renames-v2.4.0-to-v3.0.0.json).
+Of 200 omitted names, 104 have limited alternatives through `procore_call_api`
+and 96 require a different client. All 3,391 operations remain discoverable.
 
 ### Sign in and start
 

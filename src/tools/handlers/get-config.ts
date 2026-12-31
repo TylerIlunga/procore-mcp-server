@@ -22,7 +22,7 @@ export async function handleGetConfig(): Promise<string> {
     const expiresAt = new Date(tokens.expires_at).toISOString();
     lines.push(`Token expires: ${expiresAt}`);
   } else {
-    lines.push("Auth: Not authenticated. Run `npm run auth` to set up.");
+    lines.push("Auth: Not authenticated. Run `procore-mcp-server auth` or `npm run auth` from source.");
   }
 
   // Company ID
