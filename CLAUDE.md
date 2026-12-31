@@ -220,8 +220,8 @@ v1.0.0 and v1.2.0.
    installed CLI and MCP handshake with dummy credentials.
 4. Attach that tarball to the GitHub release with
    `gh release create vX.Y.Z ./procore-mcp-server-X.Y.Z.tgz --target FULL_SHA --title "..." --notes-file NOTES.md`.
-   To publish to npm, use `npm publish ./procore-mcp-server-X.Y.Z.tgz --access public`
-   and compare the registry integrity value to the output of `npm pack --json`.
+5. Download the GitHub release asset and verify that its SHA-256 checksum
+   matches the tarball you tested.
 
 Notes: `--target` takes a branch name or a full commit SHA — an abbreviated SHA
 is rejected. Write notes to a file rather than inlining them; long `--notes`

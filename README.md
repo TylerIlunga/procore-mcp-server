@@ -42,10 +42,10 @@ Seven meta tools let an assistant search the bundled Procore API catalog and mak
 
 ## Setup
 
-### Install the release package
+### Install from GitHub Releases
 
 Download `procore-mcp-server-3.0.0.tgz` from the [v3.0.0 release](https://github.com/TylerIlunga/procore-mcp-server/releases/tag/v3.0.0).
-From the download directory, run the following command.
+In the download directory, install the archive and check the version.
 
 ```bash
 npm install --global ./procore-mcp-server-3.0.0.tgz
