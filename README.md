@@ -19,7 +19,7 @@ Seven meta tools let an assistant search the bundled Procore API catalog and mak
 | `procore_discover_categories` | List API categories with endpoint counts |
 | `procore_discover_endpoints` | List endpoints in a category |
 | `procore_search_endpoints` | Full-text search across all endpoints |
-| `procore_get_endpoint_details` | Get full parameter schema for an endpoint |
+| `procore_get_endpoint_details` | Inspect catalog parameters, format warnings and response summaries |
 | `procore_call_api` | Execute a Procore API request within the configured access mode |
 | `procore_get_config` | Show API access mode, company, project and auth status |
 | `procore_set_config` | Set runtime config (company_id, project_id) |
@@ -149,9 +149,11 @@ npm start
 
 ### Supported requests
 
-- Send JSON bodies with POST, PUT or PATCH. The server rejects multipart-only uploads, merge patch, required GET or DELETE bodies and any supplied GET or DELETE body before making the request. When Procore accepts both multipart and JSON, use JSON.
+- Send a JSON object with POST, PUT or PATCH. The server rejects multipart-only uploads, merge patch, top-level array bodies, and GET or DELETE bodies. For endpoints that accept both JSON and multipart, verify the JSON fields in Procore's reference. The two schemas can differ.
+- The default seven tools remain available. In `all` mode, 200 of the 3,151 named tools in this snapshot are omitted because their request formats or inputs cannot be represented reliably. Check `npm run catalog:report` for the affected names and which requests can still use `procore_call_api`.
 - For `procore_call_api`, pass an array to repeat a query key or a single string for comma-separated values. For example, `{"filters__id":[11,22]}` sends two `filters[id]` parameters. Check the endpoint details for the required encoding. Named tools use the catalog's array settings.
 - The server reads JSON and text. Download binary files through Procore. If a write returned an unsupported response, check the record before repeating it.
+- Page hints use the actual query and response headers. If Procore supplies a next-page link, the server uses its page number when present. It avoids guessing a page number for cursor-based links.
 - Search and discovery show recorded deprecations, sunset dates and newer versions of the same route when available. Check current availability and compare parameters before switching. The server never automatically substitutes another API version.
 
 ## Claude Desktop configuration

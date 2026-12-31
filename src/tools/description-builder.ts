@@ -25,6 +25,8 @@ import {
 import { buildVersionSiblingNote } from "./version-sibling-note.js";
 import { trimToWholeSentence } from "./sentence-trim.js";
 import { lifecycleNote } from "./lifecycle-note.js";
+import { CONFIG_BACKED_PARAMS as CONFIG_BACKED } from "../api/request-context.js";
+import { inputKey, requiresInput } from "./endpoint-input.js";
 
 interface ManifestEntry {
   toolName: string;
@@ -49,9 +51,6 @@ interface ManifestEntry {
 
 const DESCRIPTION_MAX = 2048;
 
-/** Identifiers the server can supply itself via procore_set_config. */
-const CONFIG_BACKED = new Set(["company_id", "project_id"]);
-
 export function buildDescription(entry: ManifestEntry): string {
   const resource = deriveResource(entry.summary, entry.path, entry.module);
   const parts: string[] = [];
@@ -65,7 +64,7 @@ export function buildDescription(entry: ManifestEntry): string {
 
   parts.push(buildBehavior(entry, resource));
 
-  const required = entry.params.filter((p) => p.required).map((p) => p.name);
+  const required = entry.params.filter(requiresInput).map((p) => inputKey(p.name));
   if (required.length > 0) {
     parts.push(`Required parameters: ${required.join(", ")}.`);
   }

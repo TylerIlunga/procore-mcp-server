@@ -25,6 +25,6 @@ Compare those routes with saved prompts and actual integration usage before reti
 ## Known gaps
 
 - The catalog is a snapshot. A recorded sunset does not establish whether an endpoint is still available. Live authorization, account permissions and Procore's current API behavior need separate verification.
-- JSON requests cannot cover multipart uploads, merge patch or GET and DELETE bodies. The server rejects known unsupported requests locally. Mixed-format endpoints show the bundled schema, which can describe multipart fields even when sending JSON. Verify the JSON shape separately.
+- The server accepts JSON object bodies. It rejects known unsupported requests locally, including top-level arrays, multipart uploads, merge patch and GET or DELETE bodies. Mixed-format endpoints omit the multipart schema from JSON guidance. Verify the JSON shape separately.
 - Named tools omit complex query inputs without a supported encoding. The generic caller accepts explicit query keys with scalar or repeated scalar values.
 - Responses with an advertised binary media type require a separate download client. Remote writes may have succeeded before response decoding failed.

@@ -25,7 +25,7 @@ Single-user OAuth against Procore.
 | `./scripts/quality-scan.sh` | 300-line limit in `src/` and `scripts/`, no stdout writes in server code, secrets |
 | `./scripts/doc-check.sh` | Required docs present, no template placeholders, no broken links |
 
-The test suite also checks lifecycle warnings, request and response formats, and query encoding.
+The test suite also checks lifecycle warnings, request and response formats, query encoding, pagination and endpoint details.
 CI runs the type check, validation, tests and convention checks (`.github/workflows/verify.yml`, `ci.yml`). The OAS
 spec is gitignored, so CI checks the committed `data/` artifacts and never
 regenerates them.

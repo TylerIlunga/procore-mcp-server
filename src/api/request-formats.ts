@@ -4,6 +4,10 @@ import { localValidationError } from "./local-validation.js";
 export type RequestFormat =
   | "multipart/form-data"
   | "application/merge-patch+json"
+  | "required-array"
+  | "optional-array"
+  | "required-raw-json"
+  | "optional-raw-json"
   | "required-body"
   | "optional-body";
 
@@ -33,6 +37,11 @@ function lookup(method: string, path: string, literal = false): RequestFormat | 
 }
 
 function warning(method: string, format: RequestFormat): string {
+  if (format === "required-array") return "This endpoint requires a JSON array body. This server accepts JSON objects only.";
+  if (format === "optional-array") return "Only bodyless calls are supported here. Use another client to send a JSON array.";
+  if (format === "required-raw-json" || format === "optional-raw-json") {
+    return "Use JSON only via procore_call_api. Verify the JSON fields in Procore's reference. The named tool cannot represent this request schema.";
+  }
   if (format === "optional-body") {
     return `Only bodyless ${method} requests are supported here. Use another client if you need a body.`;
   }
@@ -49,9 +58,18 @@ export function requestFormatWarning(method: string, path: string, contentType?:
   if (contentType === "multipart/form-data") return "Use JSON only. Multipart uploads are unsupported here.";
 }
 
+function blocked(format: RequestFormat | undefined): boolean {
+  return format === "required-array" || format === "required-body" ||
+    format === "multipart/form-data" || format === "application/merge-patch+json";
+}
+
 export function isRequestUnsupported(method: string, path: string): boolean {
+  return blocked(lookup(method, path));
+}
+
+export function supportsNamedRequest(method: string, path: string): boolean {
   const format = lookup(method, path);
-  return format !== undefined && format !== "optional-body";
+  return !format || format === "optional-body";
 }
 
 /** Validate the final, substituted URL before token acquisition. */
@@ -63,7 +81,12 @@ export function assertRequestFormat(method: string, url: string, body: unknown):
     throw localValidationError("Invalid API path. Check the URL encoding.");
   }
   const format = lookup(method, path, true);
-  if (format && format !== "optional-body") throw localValidationError(warning(method, format));
+  if (format && (blocked(format) || (format === "optional-array" && body !== undefined))) {
+    throw localValidationError(warning(method, format));
+  }
+  if (format === "required-raw-json" && body === undefined) {
+    throw localValidationError("This operation requires a JSON object body. Check the Procore API reference for its fields.");
+  }
   if (body !== undefined && !["POST", "PUT", "PATCH"].includes(method)) {
     throw localValidationError(`${method} bodies are unsupported. Use a client that can send the full request.`);
   }

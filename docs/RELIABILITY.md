@@ -42,9 +42,17 @@ for the header. See `scripts/verify-config-fallback.ts`.
 ## Formats and filters
 
 Before fetching a token for a request, the client checks the resolved method and path against
-`data/request-formats.json`. It rejects unsupported media types and GET or DELETE bodies locally.
+`data/request-formats.json`. It rejects unsupported media types, required array payloads and GET or DELETE bodies locally.
 For raw query parameters, an array repeats the same key. A comma-separated string stays a single value.
 Named tools use `data/query-formats.json` to distinguish comma-separated arrays, repeated keys and explicit nested fields.
+
+## Pagination
+
+The server reads page and size from valid response headers, then from the final URL.
+Top-level paging arguments override `query_params`, which override inline values.
+A next link takes priority over calculations from totals. The server does not
+follow that link. Where the endpoint's starting index is unknown, the server
+reports a next or final page from totals only when both possible indexes agree.
 
 ## Error results
 

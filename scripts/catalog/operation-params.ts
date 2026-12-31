@@ -4,6 +4,16 @@
  */
 import type { OASOperation, OASParameter } from "./types.js";
 import type { RequestFormat } from "../../src/api/request-formats.js";
+import { extractBodyParams } from "../manifest/params.js";
+
+/** Compare only what the named tool sends. Descriptions can differ by media type. */
+function bodyInputs(schema?: Record<string, unknown>) {
+  if (!schema) return;
+  const { wrapper, params } = extractBodyParams(schema, "");
+  const fields = params.map(({ name, type, required, enum: choices }) => ({ name, type, required, choices }));
+  fields.sort((a, b) => a.name.localeCompare(b.name));
+  return JSON.stringify({ wrapper, fields });
+}
 
 /** The normal catalog records just one media type, even if JSON is also offered. */
 export function requestFormatOf(method: string, operation: OASOperation): RequestFormat | undefined {
@@ -12,7 +22,17 @@ export function requestFormatOf(method: string, operation: OASOperation): Reques
   if (method === "GET" || method === "DELETE") {
     return body.required ? "required-body" : "optional-body";
   }
-  if (body.content["application/json"]) return;
+  const json = body.content["application/json"];
+  if (json) {
+    if (json.schema?.type === "array") return body.required ? "required-array" : "optional-array";
+    // Catalog details prefer multipart. Never advertise those fields as the JSON
+    // arguments if the schemas differ, or flatten an entire oneOf into no fields.
+    const form = body.content["multipart/form-data"];
+    if (json.schema?.oneOf || (form && bodyInputs(form.schema) !== bodyInputs(json.schema))) {
+      return body.required ? "required-raw-json" : "optional-raw-json";
+    }
+    return;
+  }
   if (body.content["multipart/form-data"]) return "multipart/form-data";
   if (body.content["application/merge-patch+json"]) return "application/merge-patch+json";
   throw new Error(`Review request media types for ${operation.operationId}: ${Object.keys(body.content)}`);

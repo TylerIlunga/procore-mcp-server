@@ -19,7 +19,7 @@ npm start              # Start MCP server (stdio transport)
 |------|---------|
 | `procore_discover_categories` | List API categories with endpoint counts |
 | `procore_discover_endpoints` | List endpoints in a category/module |
-| `procore_get_endpoint_details` | Get full parameter schema for an endpoint |
+| `procore_get_endpoint_details` | Inspect catalog parameters, format warnings and response summaries |
 | `procore_call_api` | Execute a supported request within the configured access mode |
 | `procore_search_endpoints` | Full-text search across endpoints |
 | `procore_get_config` | Show current config (company_id, auth status) |

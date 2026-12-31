@@ -2,9 +2,11 @@ export interface ProcoreApiResponse {
   status: number;
   data: unknown;
   pagination?: {
-    current_page: number;
-    per_page: number;
-    has_next: boolean;
+    /** Unknown values stay unset, including the size when Procore chose its default. */
+    current_page?: number;
+    per_page?: number;
+    has_next?: boolean;
+    next_page?: number;
     total?: number;
   };
   rate_limit?: {

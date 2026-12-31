@@ -44,7 +44,7 @@ console.log([
   row("Request format warnings", caveats),
   row("Unsupported request formats", blocked),
   "",
-  `The manifest has ${manifest.length} entries. The server omits ${manifest.length - tools.length} named tools with unsupported requests or required inputs. Both tool modes also expose seven meta tools. Read-only mode restricts the named tools to the GET row.`,
+  `The manifest has ${manifest.length} entries. The server omits ${manifest.length - tools.length} named tools with unsupported requests or input shapes. Both tool modes also expose seven meta tools. Read-only mode restricts the named tools to the GET row.`,
   "",
   "## Upcoming sunsets",
   "",

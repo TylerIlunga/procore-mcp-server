@@ -50,6 +50,20 @@ assert.equal(format(multipart), "multipart/form-data");
 assert.equal(format({ ...multipart, ...json }), undefined);
 assert.equal(format({ ...json, ...multipart }), undefined);
 assert.equal(format({}), undefined);
+assert.equal(format({ "application/json": { schema: { type: "array" } } }), "optional-array");
+assert.equal(format({ ...multipart, "application/json": { schema: { type: "object" } } }), "optional-raw-json");
+const objectMedia = (key: string, description: string) => ({
+  schema: { type: "object", properties: { [key]: { type: "string", description } } },
+});
+assert.equal(format({
+  "multipart/form-data": objectMedia("attachment", "file"),
+  "application/json": objectMedia("upload_id", "id"),
+}), "optional-raw-json");
+assert.equal(format({
+  "multipart/form-data": objectMedia("subject", "title"),
+  "application/json": objectMedia("subject", "text"),
+}), undefined, "a prose difference alone must not hide a compatible named tool");
+assert.equal(format({ "application/json": { schema: { oneOf: [{ type: "object" }] } } }), "optional-raw-json");
 
 function load<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
@@ -64,12 +78,17 @@ for (const entry of load<CatalogEntry[]>("catalog")) {
     const { requestBody } = load<EndpointDetail>(`endpoint-details/${operationId}`);
     assert(requestBody, key);
     assert.equal(index[key], requestBody.required ? "required-body" : "optional-body", key);
+  } else if (index[key]?.endsWith("-array") || index[key]?.endsWith("-raw-json")) {
+    const { requestBody } = load<EndpointDetail>(`endpoint-details/${operationId}`);
+    assert(requestBody, key);
+    assert.equal(requestBody.required, index[key].startsWith("required-"), key);
+    if (index[key].endsWith("-array")) assert.equal(requestBody.schema.type, "array", key);
   } else if (contentType === "application/merge-patch+json" || index[key]) {
     assert.equal(index[key], contentType, key);
     assert(["multipart/form-data", "application/merge-patch+json"].includes(index[key]), key);
   }
   if (!unmatched.delete(key)) continue;
-  const required = index[key] !== "optional-body";
+  const required = ["multipart/form-data", "application/merge-patch+json", "required-array", "required-body"].includes(index[key]);
   assert(requestFormatWarning(method, path, contentType), key);
   assert.equal(isRequestUnsupported(method, path), required, key);
   const target = path.replaceAll(/\{[^}]+\}/g, "11");
@@ -77,6 +96,10 @@ for (const entry of load<CatalogEntry[]>("catalog")) {
   if (required) {
     blocked++;
     await reject({ method, path: target }, /requires/);
+  } else if (index[key] === "required-raw-json") {
+    await reject({ method, path: target }, /requires a JSON object/);
+  } else if (index[key] === "optional-array") {
+    await reject({ method, path: target, body: {} }, /JSON array/);
   }
 }
 assert.deepEqual([...unmatched], [], "request format rules must match current catalog operations");
@@ -142,10 +165,11 @@ const server = new McpServer({ name: "test-server", version: "0" });
 registerTools(server);
 const samples = ["create_drawing_upload", "update_estimating_settings", "bulk_delete_materials",
   "bulk_delete_company_webhooks_triggers", "update_work_log",
-  "remove_values_from_custom_field", "list_specification_configurations"];
+  "remove_values_from_custom_field", "list_specification_configurations",
+  "create_attachment_witness_statements", "bulk_create_tax_codes"];
 const entries = load<ToolManifestEntry[]>("tools-manifest").filter((e) => samples.includes(e.toolName));
 assert.equal(entries.length, samples.length);
-assert.equal(registerAutoTools(server, entries), 2);
+assert.equal(registerAutoTools(server, entries), 1);
 const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
 await server.connect(serverSide);
 const client = new Client({ name: "verify-formats", version: "0" });
@@ -154,11 +178,9 @@ try {
   const { tools } = await client.listTools();
   for (const entry of entries) {
     const tool = tools.find((t) => t.name === entry.toolName);
-    if (isRequestUnsupported(entry.method, entry.path) ||
-        ["remove_values_from_custom_field", "list_specification_configurations"].includes(entry.toolName)) {
-      assert(!tool, entry.toolName);
-    }
-    else assert.match(tool?.description ?? "", /bodyless DELETE|JSON only/);
+    if (entry.toolName === "bulk_delete_company_webhooks_triggers") {
+      assert.match(tool?.description ?? "", /bodyless DELETE/);
+    } else assert(!tool, entry.toolName);
   }
   async function invoke(name: string, args: Record<string, string>, expectError = false) {
     const result = await client.callTool({ name, arguments: args });
@@ -167,6 +189,10 @@ try {
   }
   const drawing = entries.find((e) => e.path === upload);
   assert(drawing);
+  const witness = entries.find((e) => e.toolName === "create_attachment_witness_statements")!;
+  const guidance = await invoke("procore_get_endpoint_details", { operation_id: witness.operationId });
+  assert.match(guidance, /Use JSON only via procore_call_api/);
+  assert.doesNotMatch(guidance, /Request Body \(multipart/);
   const details = await invoke("procore_get_endpoint_details", { operation_id: drawing.operationId });
   assert.doesNotMatch(details, /Use procore_call_api to execute/);
   for (const result of [

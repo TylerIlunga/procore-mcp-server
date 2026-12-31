@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { localValidationError } from "../api/local-validation.js";
-import { isRequestUnsupported } from "../api/request-formats.js";
+import { supportsNamedRequest } from "../api/request-formats.js";
+import { CONFIG_BACKED_PARAMS } from "../api/request-context.js";
 import type { QueryValue } from "../api/types.js";
 import type { ToolManifestEntry } from "./auto-register.js";
 
@@ -15,6 +16,14 @@ export function bodyAllowed(method: string): boolean {
   return ["POST", "PUT", "PATCH"].includes(method);
 }
 
+export function inputKey(name: string): string {
+  return name.replace(/\[/g, "__").replace(/\]/g, "").replace(/\./g, "_");
+}
+
+export function requiresInput(p: { name: string; required: boolean; source?: string }): boolean {
+  return p.required && !(p.source === "path" && CONFIG_BACKED_PARAMS.has(p.name));
+}
+
 /** Complex objects without an unambiguous wire format need explicit query keys. */
 export function supportsParam(entry: ToolManifestEntry, param: Param): boolean {
   if (param.source === "body") return bodyAllowed(entry.method);
@@ -24,7 +33,7 @@ export function supportsParam(entry: ToolManifestEntry, param: Param): boolean {
 }
 
 export function canRegisterEndpoint(entry: ToolManifestEntry): boolean {
-  return !isRequestUnsupported(entry.method, entry.path)
+  return supportsNamedRequest(entry.method, entry.path)
     && entry.params.every((p) => !p.required || supportsParam(entry, p));
 }
 

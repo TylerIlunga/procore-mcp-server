@@ -26,7 +26,7 @@
     "validate": "tsx scripts/validate-catalog.ts",
     "catalog:report": "tsx scripts/catalog-report.ts",
     "build": "npm run generate && npm run validate && tsc",
-    "test": "tsx scripts/verify-manifest.ts && tsx scripts/verify-meta-tools.ts && tsx scripts/verify-auth.ts && tsx scripts/verify-oauth-callback.ts && tsx scripts/verify-client.ts && tsx scripts/verify-tool-errors.ts && tsx scripts/verify-config-fallback.ts && tsx scripts/verify-read-only.ts && tsx scripts/verify-lifecycle.ts && tsx scripts/verify-formats.ts && tsx scripts/verify-query-formats.ts",
+    "test": "tsx scripts/verify-manifest.ts && tsx scripts/verify-meta-tools.ts && tsx scripts/verify-auth.ts && tsx scripts/verify-oauth-callback.ts && tsx scripts/verify-client.ts && tsx scripts/verify-tool-errors.ts && tsx scripts/verify-config-fallback.ts && tsx scripts/verify-read-only.ts && tsx scripts/verify-lifecycle.ts && tsx scripts/verify-formats.ts && tsx scripts/verify-query-formats.ts && tsx scripts/verify-pagination.ts && tsx scripts/verify-endpoint-details.ts",
     "start": "node dist/src/index.js",
     "auth": "tsx src/auth/setup.ts"
   },

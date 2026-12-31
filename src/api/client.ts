@@ -3,6 +3,7 @@ import { resolveRequestContext } from "./request-context.js";
 import { assertMethodAllowed } from "./read-only.js";
 import { assertRequestFormat } from "./request-formats.js";
 import { localValidationError } from "./local-validation.js";
+import { normalizePagination, readPagination } from "./pagination.js";
 import { readResponseData, UnsupportedResponseError } from "./response-format.js";
 import type { ProcoreApiResponse, ApiCallOptions } from "./types.js";
 import { getRequestTimeoutMs, isTimeoutError } from "./request-timeout.js";
@@ -29,19 +30,6 @@ let rateLimitState = {
   limit: 0,
   resetAt: 0,
 };
-
-function parseLinkHeader(
-  header: string | null
-): { next?: string; total?: string } {
-  if (!header) return {};
-  const result: Record<string, string> = {};
-  const parts = header.split(",");
-  for (const part of parts) {
-    const match = part.match(/<([^>]+)>;\s*rel="(\w+)"/);
-    if (match) result[match[2]] = match[1];
-  }
-  return result;
-}
 
 function substitutePath(
   path: string,
@@ -98,7 +86,7 @@ export async function procoreApiCall(
   // Build full URL
   const qs = buildQueryString(queryParams, page, perPage);
   const suffix = qs ? (path.includes("?") ? "&" : "?") + qs : "";
-  const url = `${getApiBaseUrl()}${path}${suffix}`;
+  const url = normalizePagination(`${getApiBaseUrl()}${path}${suffix}`);
 
   // Validated on every call (and at startup in src/index.ts): a bad value throws.
   const timeoutMs = getRequestTimeoutMs();
@@ -185,28 +173,10 @@ export async function procoreApiCall(
       // Parse response
       const data = await readResponseData(res);
 
-      // Parse pagination from Link header
-      const linkHeader = res.headers.get("Link");
-      const totalHeader = res.headers.get("Total");
-      const perPageHeader = res.headers.get("Per-Page");
-      const links = parseLinkHeader(linkHeader);
-
-      const pagination =
-        linkHeader || totalHeader
-          ? {
-              current_page: page || 1,
-              per_page: perPageHeader
-                ? parseInt(perPageHeader, 10)
-                : perPage || 20,
-              has_next: !!links.next,
-              total: totalHeader ? parseInt(totalHeader, 10) : undefined,
-            }
-          : undefined;
-
       const result: ProcoreApiResponse = {
         status: res.status,
         data,
-        pagination,
+        pagination: readPagination(url, res.headers),
         rate_limit: {
           remaining: rateLimitState.remaining,
           limit: rateLimitState.limit,

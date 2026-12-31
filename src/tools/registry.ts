@@ -95,10 +95,10 @@ export function registerTools(server: McpServer): void {
   server.registerTool(
     "procore_get_endpoint_details",
     {
-      title: "Get Full Endpoint Details",
+      title: "Get Endpoint Details",
       description:
-        "Returns the complete parameter schema for one Procore endpoint: every path, query, and body " +
-        "field with its type and required flag, plus the response shape. Deprecated operations " +
+        "Shows parameters, request formats and response codes from the local catalog for one Procore endpoint. " +
+        "Includes available response schemas and summarizes large ones. Deprecated operations " +
         "include available sunset dates and newer versions of the same route when listed. " +
         "Call this after discovery and before procore_call_api — it needs exact parameter names, " +
         "and guessing them is the most common cause of a rejected request. " +
@@ -147,7 +147,7 @@ export function registerTools(server: McpServer): void {
         "Use bracketed keys or double underscores (filters__status becomes filters[status]). An array repeats the same key once per value."
       ),
     body: z.record(z.string(), z.unknown()).optional().describe(
-      "JSON request body for POST/PUT/PATCH. Use the field names and nesting from procore_get_endpoint_details."
+      "JSON object body for POST/PUT/PATCH. Check the endpoint details and verify the JSON fields when the catalog only describes multipart inputs."
     ),
     company_id: z
       .number().int().positive()
@@ -158,11 +158,11 @@ export function registerTools(server: McpServer): void {
     page: z
       .number()
       .optional()
-      .describe("1-indexed page number for paginated endpoints (default 1)"),
+      .describe("Page number. Check the endpoint for its starting index."),
     per_page: z
       .number()
       .optional()
-      .describe("Items per page, 1-100 (default 100)"),
+      .describe("Items per page. The default and maximum depend on the endpoint."),
   });
   server.registerTool(
     "procore_call_api",
@@ -173,7 +173,7 @@ export function registerTools(server: McpServer): void {
           ? "Reads Procore data using GET only. PROCORE_READ_ONLY blocks all other API methods. "
           : "Calls the Procore REST API. Writes affect live data. Confirm the target and intended change first. ") +
         "Check the method, path and parameters with procore_get_endpoint_details. " +
-        "Supports JSON requests and JSON or text responses. Multipart uploads, merge patch, GET or DELETE bodies and binary downloads are unsupported. " +
+        "Supports JSON object requests and JSON or text responses. Multipart uploads, merge patch, GET or DELETE bodies and binary downloads are unsupported. " +
         "Handles OAuth, substitutes {placeholders} from path_params, and rewrites " +
         "double underscores in query keys into brackets (filters__status becomes filters[status]). " +
         "company_id and project_id fall back to whatever procore_set_config holds when the path needs " +

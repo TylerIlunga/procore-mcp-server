@@ -10,12 +10,12 @@ import { fileURLToPath } from "url";
 import { procoreApiCall } from "../api/client.js";
 import { isReadOnly } from "../api/read-only.js";
 import { requestFormatWarning } from "../api/request-formats.js";
-import { bodyAllowed, canRegisterEndpoint, encodeQuery, queryGuidance, supportsParam } from "./endpoint-input.js";
+import { bodyAllowed, canRegisterEndpoint, encodeQuery, inputKey, queryGuidance, requiresInput, supportsParam } from "./endpoint-input.js";
 import { buildDescription } from "./description-builder.js";
 import { enrichParamDescription } from "./param-descriptions.js";
 import { buildAnnotations, buildTitle } from "./annotation-builder.js";
 import { httpErrorResult, thrownErrorResult } from "./error-hints.js";
-import { CONFIG_BACKED_PARAMS } from "../api/request-context.js";
+import { paginationLines } from "./handlers/call-api.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = import.meta.url.endsWith(".ts") ? "../.." : "../../..";
@@ -92,8 +92,7 @@ function buildZodType(param: ToolParam, moduleName: string): z.ZodTypeAny {
 
   // company_id / project_id in the path can come from procore_set_config, so
   // the schema must let the model omit them, as the description promises.
-  const configBacked = param.source === "path" && CONFIG_BACKED_PARAMS.has(param.name);
-  if (!param.required || configBacked) {
+  if (!requiresInput(param)) {
     zodType = zodType.optional();
   }
 
@@ -165,13 +164,7 @@ function createToolHandler(entry: ToolManifestEntry, bindings: Map<string, ToolP
         parts.push(`\nResponse:\n${dataStr}`);
       }
 
-      if (response.pagination) {
-        const p = response.pagination;
-        parts.push(`\nPagination: page ${p.current_page}, ${p.per_page}/page`);
-        if (p.total !== undefined) parts.push(`Total: ${p.total}`);
-        if (p.has_next)
-          parts.push(`More pages available — use page=${p.current_page + 1}`);
-      }
+      if (response.pagination) parts.push(...paginationLines(response.pagination));
 
       if (response.rate_limit && response.rate_limit.remaining < 20) {
         parts.push(
@@ -216,10 +209,7 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
     const selectedParams = [...pathP, ...otherP.filter((p, index) => index < 30 || p.required)];
 
     for (const param of selectedParams) {
-      const safeName = param.name
-        .replace(/\[/g, "__")
-        .replace(/\]/g, "")
-        .replace(/\./g, "_");
+      const safeName = inputKey(param.name);
       // The manifest already collapses duplicates; this guard keeps a stray
       // collision from silently replacing an earlier param's schema.
       if (shape[safeName]) continue;
@@ -238,13 +228,13 @@ export function registerAutoTools(server: McpServer, entries?: ToolManifestEntry
         shape.page = z
           .number()
           .optional()
-          .describe("Page number for paginated results (default: 1, 1-indexed)");
+          .describe("Page number. Check the endpoint for its starting index.");
       }
       if (!shape.per_page) {
         shape.per_page = z
           .number()
           .optional()
-          .describe("Number of items per page (default: 100, max: 100)");
+          .describe("Items per page. The default and maximum depend on the endpoint.");
       }
     }
 
