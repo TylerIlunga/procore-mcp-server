@@ -78,7 +78,7 @@ async function main(): Promise<void> {
   assert.throws(() => oauth.getGrantType(), /must be "authorization_code" or "client_credentials"/);
   delete process.env.PROCORE_GRANT_TYPE;
 
-  // ---- authorization_code (default) path is unchanged ----
+  // ---- authorization_code (default): share one rotating refresh per process ----
   oauth = await load();
   calls = [];
   assert.equal(existsSync(TOKEN_PATH), false);
@@ -90,13 +90,60 @@ async function main(): Promise<void> {
   assert.equal(calls.length, 0, "a valid stored token is returned without a request");
 
   writeTokens({ access_token: "ac-old", refresh_token: "rt-1", expires_at: Date.now() - 1000 });
-  responder = () =>
-    json({ access_token: "ac-new", refresh_token: "rt-2", token_type: "Bearer", expires_in: 5400, created_at: Math.floor(Date.now() / 1000) });
-  assert.equal(await oauth.getValidAccessToken(), "ac-new");
-  assert.equal(calls.length, 1);
+  const pair = {
+    access_token: "ac-new", refresh_token: "rt-2", token_type: "Bearer",
+    expires_in: 5400, created_at: Math.floor(Date.now() / 1000),
+  };
+  responder = () => json(pair);
+  const expired = await Promise.all(Array.from({ length: 5 }, () => oauth.getValidAccessToken()));
+  assert.deepEqual(expired, Array(5).fill("ac-new"));
+  assert.equal(calls.length, 1, "concurrent callers must not reuse a rotating refresh token");
   assert.equal(calls[0].body.get("grant_type"), "refresh_token");
   assert.equal(calls[0].body.get("refresh_token"), "rt-1");
   assert.equal(readTokens()?.refresh_token, "rt-2", "rotated refresh token is persisted");
+
+  // An explicit refresh after a 401 must also cover calls that would still use the rejected token.
+  calls = [];
+  responder = () => json({ ...pair, access_token: "renewed", refresh_token: "rt-3" });
+  const [fresh, shared, late] = await Promise.all([
+    oauth.refreshAccessToken(), oauth.refreshAccessToken(), oauth.getValidAccessToken(),
+  ]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].body.get("refresh_token"), "rt-2");
+  assert.equal(fresh.access_token, "renewed");
+  assert.deepEqual(shared, fresh);
+  assert.equal(late, "renewed");
+
+  calls = [];
+  responder = () => json({ error: "unavailable" }, 503);
+  await Promise.all(Array.from({ length: 3 }, () =>
+    assert.rejects(oauth.refreshAccessToken(), /Token refresh failed \(503\)/)
+  ));
+  assert.equal(calls.length, 1, "concurrent refresh failures share one attempt");
+  assert.deepEqual(readTokens(), fresh);
+  responder = () => json({ ...pair, access_token: "recovered", refresh_token: "rt-4" });
+  const recovered = await oauth.refreshAccessToken();
+  assert.equal(calls[1].body.get("refresh_token"), "rt-3");
+  assert.equal(recovered.access_token, "recovered");
+
+  // A malformed 200 from either user grant must preserve the previous token file.
+  for (const bad of [
+    null, { access_token: "incomplete" }, { ...pair, access_token: " " },
+    { ...pair, refresh_token: 7 }, { ...pair, refresh_token: "" },
+    { ...pair, created_at: "invalid" }, { ...pair, created_at: 1 },
+    { ...pair, expires_in: 0 }, { ...pair, expires_in: "5400" }, { ...pair, expires_in: 1e308 },
+  ]) {
+    responder = () => json(bad);
+    await assert.rejects(oauth.refreshAccessToken(), /Token refresh failed/);
+    assert.deepEqual(readTokens(), recovered);
+    await assert.rejects(oauth.exchangeCodeForTokens("mock", "http://localhost"), /Token exchange failed/);
+    assert.deepEqual(readTokens(), recovered);
+  }
+  responder = () => new Response("{malformed");
+  await assert.rejects(oauth.refreshAccessToken(), /Token refresh failed/);
+  assert.deepEqual(readTokens(), recovered);
+  responder = () => json(pair);
+  assert.equal((await oauth.refreshAccessToken()).refresh_token, "rt-2");
   rmSync(TOKEN_PATH, { force: true });
 
   // ---- client_credentials: request shape, cache, nothing persisted ----
@@ -203,6 +250,6 @@ async function main(): Promise<void> {
 main()
   .catch((err) => {
     console.error(err);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(() => rmSync(TOKEN_PATH, { force: true }));

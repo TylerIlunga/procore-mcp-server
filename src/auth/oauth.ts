@@ -73,6 +73,7 @@ interface ClientCredentialsResponse {
 let appToken: { access_token: string; expires_at: number } | null = null;
 type AppToken = { access_token: string; expires_at: number };
 let appTokenInFlight: Promise<AppToken> | null = null;
+let userRefreshInFlight: Promise<TokenData> | null = null;
 
 async function mintClientCredentialsToken(): Promise<AppToken> {
   const { clientId, clientSecret } = getClientCredentials();
@@ -128,11 +129,28 @@ function getClientCredentials(): { clientId: string; clientSecret: string } {
   return { clientId, clientSecret };
 }
 
-function tokenResponseToData(resp: TokenResponse): TokenData {
+/** Only replace stored credentials once the complete rotated pair is usable. */
+async function readUserTokens(res: Response, action: "exchange" | "refresh"): Promise<TokenData> {
+  const invalid = new Error(`Token ${action} failed: invalid OAuth token response.`);
+  let resp: TokenResponse;
+  try {
+    resp = (await res.json()) as TokenResponse;
+  } catch {
+    // Parser diagnostics can include pieces of the token response.
+    throw invalid;
+  }
+  if (
+    typeof resp?.access_token !== "string" || !resp.access_token.trim() ||
+    typeof resp.refresh_token !== "string" || !resp.refresh_token.trim() ||
+    !Number.isFinite(resp.created_at) || resp.created_at <= 0 ||
+    !Number.isFinite(resp.expires_in) || resp.expires_in <= 0
+  ) throw invalid;
+  const expiresAt = (resp.created_at + resp.expires_in) * 1000;
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) throw invalid;
   return {
     access_token: resp.access_token,
     refresh_token: resp.refresh_token,
-    expires_at: (resp.created_at + resp.expires_in) * 1000, // Convert to ms
+    expires_at: expiresAt,
   };
 }
 
@@ -161,8 +179,7 @@ export async function exchangeCodeForTokens(
     throw new Error(`Token exchange failed (${res.status}): ${text}`);
   }
 
-  const data = (await res.json()) as TokenResponse;
-  const tokens = tokenResponseToData(data);
+  const tokens = await readUserTokens(res, "exchange");
   writeTokens(tokens);
   return tokens;
 }
@@ -177,6 +194,14 @@ export async function refreshAccessToken(): Promise<TokenData> {
     return { ...minted, refresh_token: "" };
   }
 
+  // Expiry and 401 recovery can race. A rotating refresh token may be used only once.
+  userRefreshInFlight ??= rotateUserTokens().finally(() => {
+    userRefreshInFlight = null;
+  });
+  return userRefreshInFlight;
+}
+
+async function rotateUserTokens(): Promise<TokenData> {
   const current = readTokens();
   if (!current) {
     throw new Error(
@@ -209,8 +234,7 @@ export async function refreshAccessToken(): Promise<TokenData> {
     throw new Error(`Token refresh failed (${res.status}): ${text}`);
   }
 
-  const data = (await res.json()) as TokenResponse;
-  const tokens = tokenResponseToData(data);
+  const tokens = await readUserTokens(res, "refresh");
   writeTokens(tokens); // Procore rotates refresh tokens, must persist new one
   return tokens;
 }
@@ -224,6 +248,8 @@ export async function getValidAccessToken(): Promise<string> {
     return (await acquireClientCredentialsToken()).access_token;
   }
 
+  // A 401 can trigger a refresh before the recorded expiration time.
+  if (userRefreshInFlight) return (await userRefreshInFlight).access_token;
   let tokens = readTokens();
   if (!tokens) {
     throw new Error(

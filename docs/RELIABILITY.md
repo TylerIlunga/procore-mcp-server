@@ -78,8 +78,12 @@ The behavior depends on `PROCORE_GRANT_TYPE`.
 
 **`authorization_code` (default, user login)**
 - Access tokens refresh automatically when they expire (60s buffer).
+- Concurrent calls in the same server process share one refresh, including recovery
+  after a 401. A later call can retry if the refresh fails.
 - Procore **rotates refresh tokens**, so each refresh persists the new pair at once
   (`writeTokens`). Losing it forces a re-auth.
+- Login and refresh validate both tokens and their expiry before replacing the
+  stored credentials. A malformed response leaves the existing file intact.
 - If the refresh token is rejected, the error tells the user to run `npm run auth`.
 
 **`client_credentials` (service account / DMSA app)**
