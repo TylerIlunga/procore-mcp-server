@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { getRequestTimeoutMs } from "../src/api/request-timeout.js";
 import { isIdempotent, isRetryable } from "../src/api/retry-policy.js";
 import type { ProcoreApiResponse } from "../src/api/types.js";
+import { verifyRetryRaces } from "./verify-retry-races.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TOKEN_PATH = join(tmpdir(), `procore-mcp-verify-client-${process.pid}.json`);
@@ -182,6 +183,24 @@ async function main(): Promise<void> {
   assert.notEqual(apiCalls[0].authorization, apiCalls[1].authorization);
   assert.equal(apiCalls[1].authorization, `Bearer tok-${tokenSeq}`, "retry uses the refreshed token");
 
+  for (const first of [reply(503), reply(429, { "Retry-After": "0" }), timedOut]) {
+    r = await call("GET", [first, reply(401), reply(200)]);
+    assert.equal(statusOf(r), 200, "a prior retry must not consume the one refresh");
+    assert.equal(mints, 1);
+    assert.notEqual(apiCalls[1].authorization, apiCalls[2].authorization);
+  }
+  r = await call("GET", [reply(503), timedOut, networkDown, reply(401)]);
+  assert.equal(statusOf(r), 401);
+  assert.equal(mints, 0, "no unused refresh on the last attempt");
+
+  const discarded: number[] = [];
+  const streamed = (status: number): Step => () => new Response(new ReadableStream({
+    cancel() { discarded.push(status); },
+  }), { status, headers: { "Retry-After": "0" } });
+  r = await call("GET", [streamed(429), streamed(401), streamed(503), reply(200)]);
+  assert.equal(statusOf(r), 200);
+  assert.deepEqual(discarded, [429, 401, 503]);
+
   r = await call("GET", [reply(401), reply(401)]);
   assert.equal(statusOf(r), 401, "a second 401 is returned, not refreshed again");
   assert.equal(mints, 1);
@@ -244,6 +263,12 @@ async function main(): Promise<void> {
   r = await call("PATCH", [reply(429), reply(200)]);
   assert.equal(statusOf(r), 200);
   assert.ok(delays[0] > 9900 && delays[0] <= 10100, `no Retry-After means 10s, waited ${delays[0]}`);
+  const later = new Date(Date.now() + 120_000).toUTCString();
+  r = await call("GET", [reply(429, { "Retry-After": later }), reply(200)]);
+  assert.equal(statusOf(r), 200);
+  assert.ok(delays[0] > 118_000 && delays[0] <= 120_100, `HTTP date waited ${delays[0]}`);
+  r = await call("GET", [reply(429, { "Retry-After": "3x" }), reply(200)]);
+  assert.ok(delays[0] > 9900 && delays[0] <= 10100, "invalid delay must use the fallback");
 
   // ---- the tool handler shows the notice to the agent ----
   const { setDelayFn } = await import("../src/api/client.js");
@@ -254,6 +279,7 @@ async function main(): Promise<void> {
   assert.equal(result.isError, true, "a 500 is a tool error");
   assert.match(result.content[0].text, /\nStatus: 500\nNot retried: POST is not idempotent/);
 
+  await verifyRetryRaces(await load());
   console.log("verify-client: all invariants hold");
 }
 

@@ -14,6 +14,19 @@
 
 export type TransientFailure = "rate_limited" | "server_error" | "timeout" | "network_error";
 
+/** Retry-After accepts decimal seconds or an HTTP date (RFC 9110 section 10.2.3). */
+export function retryDeadline(value: string | null, now: number): number {
+  const raw = value?.trim() ?? "";
+  if (/^\d+$/.test(raw)) {
+    const deadline = now + Number(raw) * 1000;
+    if (Number.isSafeInteger(deadline)) return deadline;
+  } else if (/^[A-Za-z]{3,9}[, ]/.test(raw)) {
+    const deadline = Date.parse(raw);
+    if (Number.isFinite(deadline)) return Math.max(now, deadline);
+  }
+  return now + 10_000;
+}
+
 const IDEMPOTENT_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]);
 
 export function isIdempotent(method: string): boolean {
