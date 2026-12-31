@@ -12,14 +12,16 @@ only **idempotent** methods (`GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`) are re-s
 
 | Condition | Idempotent methods | `POST`, `PATCH` |
 |---|---|---|
-| `429 Too Many Requests` | Waits out `Retry-After` (default 10s), then retries, up to `MAX_RETRIES` (3) | Same: Procore rejected the request without executing it |
-| `401 Unauthorized` | Refreshes the access token once and retries | Same: the request was not executed |
+| `429 Too Many Requests` | Honors `Retry-After` in seconds or as an HTTP date. Missing or invalid values default to 10 seconds. Concurrent quota updates cannot shorten the wait. | Same behavior |
+| `401 Unauthorized` | Retries once with a newer token, refreshing if needed. This works after a previous transient failure if the call has retries left. | Same behavior |
 | `5xx` | Retries with exponential backoff from `RETRY_BASE_MS` (1s, 2s, 4s), up to 3 times, then returns the last response | Returned at once, with a notice that it was not retried because the method is not idempotent and Procore may already have applied it |
 | Timeout | Retried with the same backoff. Once retries run out, the error says `timed out after N ms` with the method and path, so it reads differently from an HTTP error | Fails at once with the same timeout message plus the not-retried notice |
 | Network error | Retried with the same backoff. The exhausted error names the method, path and underlying cause | Fails at once with the cause plus the not-retried notice |
 | Other `4xx` | Not retried. The status and Procore's error body go back to the caller | Same |
 | Rate-limit headers | Tracked in memory (`remaining`, `limit`, `resetAt`). When `remaining` hits 0, the next attempt waits until `resetAt` | Same |
 
+The client makes at most four API attempts per call across all retry conditions.
+It cancels discarded response bodies before retrying.
 Every request carries `AbortSignal.timeout(PROCORE_REQUEST_TIMEOUT_MS)` (default
 30000 ms), which bounds the headers and the body read. Worst case for an idempotent
 call that keeps timing out: 4 attempts x the timeout, plus 7s of backoff.
